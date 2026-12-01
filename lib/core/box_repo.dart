@@ -1,0 +1,96 @@
+import 'package:sqflite/sqflite.dart';
+
+import 'box.dart';
+
+/// All reads and writes of history boxes. Qada counts are derived here, never stored.
+class BoxRepo {
+  final Database db;
+  BoxRepo(this.db);
+
+  Future<void> set(String module, String item, String date, BoxState s, {bool generated = false}) =>
+      db.insert('box', Box(module, item, date, s, generated: generated).toRow(),
+          conflictAlgorithm: ConflictAlgorithm.replace);
+
+  Future<BoxState?> get(String module, String item, String date) async {
+    final r = await db.query('box',
+        columns: ['state'], where: 'module=? AND item=? AND date=?', whereArgs: [module, item, date]);
+    return r.isEmpty ? null : BoxState.values.byName(r.first['state'] as String);
+  }
+
+  Future<Map<String, int>> owedCounts(String module, Iterable<String> items) async {
+    final rows = await db.rawQuery(
+        "SELECT item, COUNT(*) c FROM box WHERE module=? AND state='owed' GROUP BY item", [module]);
+    final counts = {for (final r in rows) r['item'] as String: r['c'] as int};
+    return {for (final i in items) i: counts[i] ?? 0};
+  }
+
+  Future<bool> fillLatestOwed(String module, String item) => db.transaction((tx) async {
+        final r = await tx.query('box',
+            columns: ['date'],
+            where: "module=? AND item=? AND state='owed'",
+            whereArgs: [module, item],
+            orderBy: 'date DESC',
+            limit: 1);
+        if (r.isEmpty) return false;
+        final date = r.first['date'] as String;
+        await tx.update('box', {'state': BoxState.qada.name},
+            where: 'module=? AND item=? AND date=?', whereArgs: [module, item, date]);
+        await tx.insert('qada_log',
+            {'module': module, 'item': item, 'box_date': date, 'at': DateTime.now().toIso8601String()});
+        return true;
+      });
+
+  /// Reverts the newest qada fill whose box is still qada (boxes edited since are skipped).
+  Future<bool> undoLastFill(String module, String item) => db.transaction((tx) async {
+        final logs = await tx.query('qada_log',
+            where: 'module=? AND item=?', whereArgs: [module, item], orderBy: 'id DESC');
+        for (final l in logs) {
+          await tx.delete('qada_log', where: 'id=?', whereArgs: [l['id']]);
+          final n = await tx.update('box', {'state': BoxState.owed.name},
+              where: "module=? AND item=? AND date=? AND state='qada'",
+              whereArgs: [module, item, l['box_date']]);
+          if (n == 1) return true;
+        }
+        return false;
+      });
+
+  Future<List<Box>> range(String module, String from, String to) async => (await db.query('box',
+          where: 'module=? AND date>=? AND date<=?', whereArgs: [module, from, to], orderBy: 'date, item'))
+      .map(Box.fromRow)
+      .toList();
+
+  Future<void> setMenstrual(String date, bool on) => on
+      ? db.insert('day', {'date': date, 'menstrual': 1}, conflictAlgorithm: ConflictAlgorithm.replace)
+      : db.delete('day', where: 'date=?', whereArgs: [date]);
+
+  Future<bool> isMenstrual(String date) async =>
+      (await db.query('day', where: 'date=? AND menstrual=1', whereArgs: [date])).isNotEmpty;
+
+  Future<Set<String>> menstrualDates(String from, String to) async => (await db.query('day',
+          columns: ['date'], where: 'menstrual=1 AND date>=? AND date<=?', whereArgs: [from, to]))
+      .map((r) => r['date'] as String)
+      .toSet();
+
+  Future<void> replaceGenerated(String module, List<Box> boxes) => db.transaction((tx) async {
+        await tx.delete('box', where: 'module=? AND generated=1', whereArgs: [module]);
+        final b = tx.batch();
+        for (final x in boxes) {
+          b.insert('box', x.toRow(), conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+        await b.commit(noResult: true);
+      });
+
+  Future<void> replaceAll(List<Box> boxes, Set<String> menstrual) => db.transaction((tx) async {
+        await tx.delete('box');
+        await tx.delete('qada_log');
+        await tx.delete('day');
+        final b = tx.batch();
+        for (final x in boxes) {
+          b.insert('box', x.toRow());
+        }
+        for (final d in menstrual) {
+          b.insert('day', {'date': d, 'menstrual': 1});
+        }
+        await b.commit(noResult: true);
+      });
+}

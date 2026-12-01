@@ -15,8 +15,9 @@ class Box {
       generated: r['generated'] == 1);
 
   @override
-  bool operator ==(Object o) =>
-      o is Box && o.module == module && o.item == item && o.date == date && o.state == state && o.generated == generated;
+  bool operator ==(Object other) =>
+      other is Box && other.module == module && other.item == item && other.date == date &&
+      other.state == state && other.generated == generated;
 
   @override
   int get hashCode => Object.hash(module, item, date, state, generated);
