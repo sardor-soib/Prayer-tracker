@@ -1,0 +1,57 @@
+import '../../core/box.dart';
+import '../../core/box_repo.dart';
+import '../../core/dates.dart';
+import '../../core/module.dart';
+import '../../core/settings.dart';
+import 'prayer_rules.dart';
+
+export 'prayer_rules.dart' show allPrayers, fardPrayers, DayTimes;
+
+typedef TimesLookup = Future<DayTimes?> Function(String date);
+
+class PrayerModule implements TrackerModule {
+  final BoxRepo repo;
+  final Settings settings;
+  final TimesLookup timesFor;
+  PrayerModule(this.repo, this.settings, this.timesFor);
+
+  @override
+  String get id => 'prayer';
+
+  @override
+  List<String> get migrations => const [];
+
+  @override
+  List<String> items(Settings s) =>
+      [for (final p in allPrayers) if ((p != 'witr' || s.witr) && (p != 'tahajjud' || s.tahajjud)) p];
+
+  @override
+  Set<String> qadaItems(Settings s) => {...fardPrayers, if (s.witr) 'witr'};
+
+  @override
+  Future<String> prayerDay(DateTime now) async => prayerDayOf(now, await timesFor(ymd(now)));
+
+  @override
+  Future<void> closeDay(String date, BoxRepo repo, Settings s) async {
+    final menstrual = await repo.isMenstrual(date);
+    for (final item in qadaItems(s)) {
+      final st = await repo.get(id, item, date);
+      if (menstrual) {
+        await repo.set(id, item, date, BoxState.menstrual);
+      } else if (st == null || st == BoxState.open) {
+        await repo.set(id, item, date, BoxState.owed);
+      }
+    }
+  }
+
+  bool isClosed(String date) => (settings.lastChecked(id) ?? '').compareTo(date) >= 0;
+
+  /// Tick or untick a prayer prayed on time. Unticking a closed obligatory day makes it owed.
+  Future<void> setAda(String item, String date, bool on) => repo.set(
+      id,
+      item,
+      date,
+      on
+          ? BoxState.ada
+          : (isClosed(date) && qadaItems(settings).contains(item) ? BoxState.owed : BoxState.open));
+}
