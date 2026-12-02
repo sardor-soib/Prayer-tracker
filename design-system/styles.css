@@ -36,7 +36,7 @@
   /* history day colours (owner-approved meaning) */
   --day-ontime:#1747A6;  /* blue  all ada */
   --day-madeup:#0B7A3B;  /* green all done, some qada */
-  --day-some:#C98A00;    /* yellow some owed */
+  --day-some:#E0A800;    /* yellow some owed */
   --day-none:#B71C1C;    /* red   all owed */
   --day-menstrual:#6B7280;/* grey */
   --day-empty:#DAE3DF;
@@ -99,7 +99,7 @@
   --inverse-primary:#0F7A63;
   --sky-fajr:#8C9BDB; --sky-dhuhr:#5FB2D6; --sky-asr:#E0A84A; --sky-maghrib:#D9738F; --sky-night:#9AA6F0;
   --sky-idle:#33433D;
-  --day-ontime:#3A72E0; --day-madeup:#1FA557; --day-some:#E0A800; --day-none:#E5483F; --day-menstrual:#5C6573; --day-empty:#27332E;
+  /* history colours: same in both themes (owner choice) */ --day-empty:#27332E;
   --elev-1:none; --elev-2:none; --elev-3:0 6px 16px rgb(0 0 0 / .30); --elev-4:0 10px 24px rgb(0 0 0 / .34); --elev-5:0 16px 36px rgb(0 0 0 / .40);
   --edge:inset 0 1px 0 rgb(255 255 255 / .05);
 }
