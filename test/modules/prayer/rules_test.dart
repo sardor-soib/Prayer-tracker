@@ -192,15 +192,23 @@ void main() {
     });
 
     // ADR-018 B scope: with witr off, a witr box is outside qadaItems and is left untouched.
-    test('setMenstrual with witr off leaves witr untouched', () async {
+    test('setMenstrual with witr off still clears an owed witr', () async {
       await s.setWitr(false);
       await repo.set('prayer', 'witr', '2026-12-01', BoxState.owed);
       await s.setLastChecked('prayer', '2026-12-01');
       await m.setMenstrual('2026-12-01', true);
-      expect(await st('witr'), BoxState.owed);
+      expect(await st('witr'), BoxState.menstrual);
       for (final p in fardPrayers) {
         expect(await st(p), BoxState.menstrual, reason: p);
       }
+    });
+
+    test('unmark after switching witr off restores witr as owed', () async {
+      await s.setLastChecked('prayer', '2026-12-01');
+      await m.setMenstrual('2026-12-01', true);
+      await s.setWitr(false);
+      await m.setMenstrual('2026-12-01', false);
+      expect(await st('witr'), BoxState.owed);
     });
 
     test('prayerDay uses times of the calendar date', () async {
