@@ -16,7 +16,7 @@ Open `index.html` in a browser; no build step.
 - One interaction colour: emerald `--primary` (#0F7A63 light, #5ED3B5 dark). Corners 4px (sharp); circles only where the control is round by nature (radio, switch, progress).
 - Tonal mint neutrals; panels are white/tonal blocks without borders (hairline row dividers inside, soft shadow under .08 alpha; dark uses tonal surfaces + `--edge`).
 - Sky colours (`--sky-*`) only as the 4px state strip on prayer rows; never text or text backgrounds.
-- History day colours (`--day-*`) keep the owner's meaning: blue all on time, green made up, yellow some owed, red all owed, grey menstruation. Each also has a shape cue (outline, dot, dashed) so colour is never the only signal.
+- History day colours (`--day-*`) keep the owner's meaning: blue all on time, green made up, yellow some owed, red all owed, grey menstruation. Each also has a shape cue (inner ring, dot, dashed) so colour is never the only signal.
 - Rubik (Latin + Cyrillic for en / uz / ru), weights 400/500/600, nothing below 12px, tabular figures for times and counts.
 - 4dp grid, 56 list rows, 48 touch targets, 4px panel radius.
 
