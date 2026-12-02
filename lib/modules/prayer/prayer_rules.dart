@@ -1,6 +1,6 @@
 import '../../core/dates.dart';
 
-const allPrayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr', 'tahajjud'];
+const allPrayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr', 'qiyam'];
 const fardPrayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 class DayTimes {
@@ -15,7 +15,7 @@ class DayTimes {
         'asr' => asr,
         'maghrib' => maghrib,
         'isha' => isha,
-        'tahajjud' => lastThird,
+        'qiyam' => lastThird,
         _ => null,
       };
 }

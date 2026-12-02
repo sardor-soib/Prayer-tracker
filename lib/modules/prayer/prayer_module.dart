@@ -27,7 +27,7 @@ class PrayerModule implements TrackerModule {
 
   @override
   List<String> items(Settings s) =>
-      [for (final p in allPrayers) if ((p != 'witr' || s.witr) && (p != 'tahajjud' || s.tahajjud)) p];
+      [for (final p in allPrayers) if ((p != 'witr' || s.witr) && (p != 'qiyam' || s.qiyam)) p];
 
   @override
   Set<String> qadaItems(Settings s) => {...fardPrayers, if (s.witr) 'witr'};
@@ -64,7 +64,7 @@ class PrayerModule implements TrackerModule {
       module: id, items: const [...fardPrayers, 'witr'], restore: isClosed(date) ? BoxState.owed : BoxState.open);
 
   /// Writes starting qada as generated history ending at firstDay−1 (sets firstDay if unset, D2).
-  /// Only qada-able items are kept (Witr only if enabled, never Tahajjud). Redo-safe via replaceGenerated.
+  /// Only qada-able items are kept (Witr only if enabled, never Qiyam). Redo-safe via replaceGenerated.
   Future<void> applyStartingQada(Map<String, int> owed, {DateTime? prayingStart, DateTime? now}) async {
     var first = settings.firstDay;
     if (first == null) await settings.setFirstDay(first = await prayerDay(now ?? DateTime.now()));

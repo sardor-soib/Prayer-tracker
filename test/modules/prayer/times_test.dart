@@ -119,11 +119,11 @@ void main() {
       expect(days[1].fajr, DateTime(2026, 12, 2, 6, 2));
     });
 
-    // FR-009.5 AC-1 / US-012 AC-4: Lastthird before Maghrib is the next morning; Tahajjud starts at it.
-    test('T2 last third wraps to the next day and is the Tahajjud time', () {
+    // FR-009.5 AC-1 / US-012 AC-4: Lastthird before Maghrib is the next morning; Qiyam starts at it.
+    test('T2 last third wraps to the next day and is the Qiyam time', () {
       final d = TimesRepo.parseMonth(fixture).first;
       expect(d.lastThird, DateTime(2026, 12, 2, 2, 52));
-      expect(d.of('tahajjud'), d.lastThird);
+      expect(d.of('qiyam'), d.lastThird);
     });
 
     // PLAN-003 D4: Isha and Lastthird after midnight (high latitude summer) both wrap relative to Maghrib.

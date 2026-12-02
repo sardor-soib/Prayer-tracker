@@ -44,21 +44,21 @@ void main() {
     });
     tearDown(() => db.close());
 
-    test('items follow witr/tahajjud toggles; tahajjud never in qada', () async {
+    test('items follow witr/qiyam toggles; qiyam never in qada', () async {
       expect(m.items(s), allPrayers);
       expect(m.qadaItems(s), {'fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr'});
       await s.setWitr(false);
-      await s.setTahajjud(false);
+      await s.setQiyam(false);
       expect(m.items(s), ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']);
       expect(m.qadaItems(s), {'fajr', 'dhuhr', 'asr', 'maghrib', 'isha'});
     });
 
-    test('closeDay turns unticked obligatory prayers into owed, leaves tahajjud', () async {
+    test('closeDay turns unticked obligatory prayers into owed, leaves qiyam', () async {
       await repo.set('prayer', 'fajr', '2026-12-01', BoxState.ada);
       await m.closeDay('2026-12-01', repo, s);
       expect(await repo.owedCounts('prayer', m.qadaItems(s)),
           {'fajr': 0, 'dhuhr': 1, 'asr': 1, 'maghrib': 1, 'isha': 1, 'witr': 1});
-      expect(await repo.get('prayer', 'tahajjud', '2026-12-01'), isNull);
+      expect(await repo.get('prayer', 'qiyam', '2026-12-01'), isNull);
     });
 
     test('closeDay with witr off owes 4', () async {
@@ -88,10 +88,10 @@ void main() {
       expect(await repo.get('prayer', 'asr', '2026-12-01'), BoxState.owed);
     });
 
-    test('tahajjud untick on a closed day stays open, never owed', () async {
+    test('qiyam untick on a closed day stays open, never owed', () async {
       await s.setLastChecked('prayer', '2026-12-01');
-      await m.setAda('tahajjud', '2026-12-01', false);
-      expect(await repo.get('prayer', 'tahajjud', '2026-12-01'), BoxState.open);
+      await m.setAda('qiyam', '2026-12-01', false);
+      expect(await repo.get('prayer', 'qiyam', '2026-12-01'), BoxState.open);
     });
 
     Future<int> owed() async => (await repo.owedCounts('prayer', allPrayers)).values.fold<int>(0, (a, b) => a + b);
@@ -127,7 +127,7 @@ void main() {
       for (final p in ['dhuhr', 'maghrib', 'isha', 'witr']) {
         expect(await st(p), BoxState.menstrual, reason: p);
       }
-      expect(await st('tahajjud'), isNull);
+      expect(await st('qiyam'), isNull);
       expect(await owed(), 0);
       final before = await all();
       await m.closeDay('2026-12-01', repo, s);
@@ -158,7 +158,7 @@ void main() {
       for (final p in ['dhuhr', 'asr', 'maghrib', 'isha', 'witr']) {
         expect(await st(p, '2026-12-02'), BoxState.menstrual, reason: p);
       }
-      expect(await st('tahajjud', '2026-12-02'), isNull);
+      expect(await st('qiyam', '2026-12-02'), isNull);
       final before = await all('2026-12-02');
       await m.closeDay('2026-12-02', repo, s);
       expect(await all('2026-12-02'), before);

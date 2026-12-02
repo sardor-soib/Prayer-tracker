@@ -216,19 +216,19 @@ void main() {
       expect(await owedOf('fajr'), 0);
     });
 
-    // Spec §2 Witr toggle: only qadaItems are written; never tahajjud; unknown keys dropped (security).
+    // Spec §2 Witr toggle: only qadaItems are written; never qiyam; unknown keys dropped (security).
     test('T14 only qada-able items are written', () async {
       await first();
       await s.setWitr(false);
-      await m.applyStartingQada({'fajr': 2, 'witr': 2, 'tahajjud': 2, "x'); DROP TABLE box;--": 2});
+      await m.applyStartingQada({'fajr': 2, 'witr': 2, 'qiyam': 2, "x'); DROP TABLE box;--": 2});
       final bs = await repo.range('prayer', '0000-01-01', '9999-12-31');
       expect(bs.map((b) => b.item).toSet(), {'fajr'});
       expect(bs.length, 2);
       await s.setWitr(true);
-      await m.applyStartingQada({'fajr': 2, 'witr': 2, 'tahajjud': 2});
+      await m.applyStartingQada({'fajr': 2, 'witr': 2, 'qiyam': 2});
       expect(await owedOf('witr'), 2);
       expect(await owedOf('fajr'), 2);
-      expect((await repo.range('prayer', '0000-01-01', '9999-12-31')).where((b) => b.item == 'tahajjud'), isEmpty);
+      expect((await repo.range('prayer', '0000-01-01', '9999-12-31')).where((b) => b.item == 'qiyam'), isEmpty);
     });
 
     // D2 (FR-008.9): missing firstDay is set to the current prayer day; a later day check agrees.

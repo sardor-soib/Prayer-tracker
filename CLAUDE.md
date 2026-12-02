@@ -30,14 +30,14 @@ Project rule: before any APK build, `flutter analyze` must be clean AND the full
 - `core/day_check.dart`: `runDayCheck` closes each finished day exactly once per module. A module never checked starts at today (so a module added later owes nothing from before). It walks from `Settings.lastChecked(module)` up to, but not including, the module's current day, calling `closeDay` and then advancing `lastChecked`. It is safe to call on every app open.
 - `core/settings.dart`: `Settings` is a `ChangeNotifier` over `SharedPreferences`. It also holds the per-module `lastChecked.<id>` and `firstDay` markers.
 - `core/dates.dart`: `ymd/parseYmd/addDays`. `parseYmd` returns noon to avoid DST edges.
-- `modules/prayer/prayer_rules.dart`: `allPrayers` (fajr, dhuhr, asr, maghrib, isha, witr, tahajjud), `fardPrayers`, `DayTimes`, and `prayerDayOf`. The prayer day runs Fajr to Fajr: before Fajr it is still yesterday, and without times the boundary is midnight.
+- `modules/prayer/prayer_rules.dart`: `allPrayers` (fajr, dhuhr, asr, maghrib, isha, witr, qiyam), `fardPrayers`, `DayTimes`, and `prayerDayOf`. The prayer day runs Fajr to Fajr: before Fajr it is still yesterday, and without times the boundary is midnight.
 - `modules/prayer/prayer_module.dart`: `PrayerModule(repo, settings, timesFor)`. Its `closeDay` marks unticked fard (and witr, if enabled) as `owed`; on flagged days missing/open/owed become `menstrual` while `ada`/`qada` are kept (ADR-018). `setMenstrual(date,on)` applies the same rule immediately; unmark restores only `menstrual` boxes. `setAda` ticks and unticks, and unticking on a closed day makes the box `owed`.
 
 Flow: UI -> `PrayerModule`/`BoxRepo` -> sqflite. Day rollover happens only through `runDayCheck`.
 
 ## Invariants
 - Qada is NEVER stored. It is the count of `owed` boxes. `fillLatestOwed` turns the newest owed box into `qada` and logs it in `qada_log`, and `undoLastFill` reverses that.
-- Tahajjud is never owed. It is not in `qadaItems`.
+- Qiyam is never owed. It is not in `qadaItems`.
 - One box per (module, item, date). Dates are `yyyy-MM-dd` local strings.
 - Import replaces all history (`replaceAll`).
 - No hard-coded user-visible strings outside `.arb` files (once l10n exists).

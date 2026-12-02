@@ -23,8 +23,8 @@ class Settings extends ChangeNotifier {
 
   bool get witr => p.getBool('witr') ?? true;
   Future<void> setWitr(bool v) => _set('witr', v);
-  bool get tahajjud => p.getBool('tahajjud') ?? true;
-  Future<void> setTahajjud(bool v) => _set('tahajjud', v);
+  bool get qiyam => p.getBool('qiyam') ?? true;
+  Future<void> setQiyam(bool v) => _set('qiyam', v);
   bool get female => p.getBool('female') ?? false;
   Future<void> setFemale(bool v) => _set('female', v);
   bool get reminders => p.getBool('reminders') ?? true;
