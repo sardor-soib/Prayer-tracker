@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prayer Tracker Design System</title>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
+<style>
+/* style-guide chrome only */
+body{display:flex;min-height:100vh}
+nav.side{position:sticky;top:0;align-self:flex-start;height:100vh;width:220px;flex:0 0 220px;background:var(--surface-container-lowest);border-right:1px solid var(--outline-variant);padding:24px 16px;overflow:auto}
+nav.side .brand{font:600 16px/24px var(--font-body);margin-bottom:16px}
+nav.side a{display:block;padding:6px 12px;border-radius:8px;font:400 14px/20px var(--font-body);color:var(--on-surface-variant);text-decoration:none}
+nav.side a:hover{background:var(--surface-container);color:var(--on-surface)}
+nav.side a.concept-link{margin-bottom:8px;padding:12px;font-weight:500;color:var(--on-primary);background:var(--primary);border-radius:12px}
+nav.side .grp{font:500 12px/16px var(--font-body);color:var(--on-surface-variant);margin:20px 0 4px 12px}
+main{flex:1;min-width:0;padding:40px 48px 120px;max-width:1080px}
+section{margin-bottom:56px;scroll-margin-top:24px}
+h2.sec{font:600 24px/32px var(--font-body);margin-bottom:4px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.sec-desc{color:var(--on-surface-variant);font:400 14px/20px var(--font-body);margin-bottom:16px;max-width:68ch}
+.stage{background:var(--surface-container-lowest);border:1px solid var(--outline-variant);border-radius:16px;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+.stage.col{flex-direction:column;align-items:stretch}
+.stage.tint{background:var(--surface)}
+.cell{display:flex;flex-direction:column;align-items:center;gap:8px}
+.spec{font:400 12px/16px ui-monospace,monospace;color:var(--on-surface-variant)}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.sw{border:1px solid var(--outline-variant);border-radius:12px;overflow:hidden;background:var(--surface-container-lowest)}
+.sw .c{height:56px;border-bottom:1px solid var(--outline-variant)}.sw .m{padding:8px 12px}.sw .n{font:500 12px/16px var(--font-body)}.sw .v{font:400 12px/16px ui-monospace,monospace;color:var(--on-surface-variant)}
+.typerow{display:flex;align-items:baseline;gap:16px;padding:8px 0;border-bottom:1px solid var(--outline-variant)}
+.typerow .tk{width:150px;flex:0 0 150px;font:400 12px/16px ui-monospace,monospace;color:var(--on-surface-variant)}
+.sprow{display:flex;align-items:center;gap:12px;margin-bottom:8px}.sprow .bar{background:var(--primary);height:12px;border-radius:3px}.sprow .lbl{width:150px;font:400 12px/16px ui-monospace,monospace;color:var(--on-surface-variant)}
+.shapes,.elevs{display:flex;flex-wrap:wrap;gap:16px}
+.shapes div,.elevs div{width:96px;height:72px;display:flex;align-items:flex-end;padding:8px;font:400 12px/16px ui-monospace,monospace;color:var(--on-surface-variant);background:var(--surface-container-lowest);border:1px solid var(--outline-variant)}
+.iconGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.iconGrid .it{background:var(--surface-container-lowest);border:1px solid var(--outline-variant);border-radius:12px;padding:16px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.iconGrid .nm{font:400 12px/16px ui-monospace,monospace;color:var(--on-surface-variant)}
+.frame{width:360px;background:var(--surface);border:1px solid var(--outline-variant);overflow:hidden;position:relative}
+#topctl{position:fixed;top:16px;right:20px;z-index:50;display:flex;gap:8px;align-items:center}
+#themeSel,#langSel{font:500 12px/16px var(--font-body);border:1px solid var(--outline-variant);border-radius:8px;padding:8px 10px;background:var(--surface-container-lowest);color:var(--on-surface)}
+.ds-btn,#devToggle{font:500 12px/16px var(--font-body);background:var(--surface-container-lowest);border:1px solid var(--outline);color:var(--on-surface);border-radius:8px;padding:8px 12px;cursor:pointer}
+#devToggle.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.sec-prompt{font:500 12px/16px var(--font-body);border:1px solid var(--outline);background:var(--surface-container-lowest);color:var(--primary);border-radius:8px;padding:4px 10px;cursor:pointer}
+body.dev [data-insp]:hover{outline:2px dashed var(--primary);outline-offset:3px;cursor:pointer}
+.insp-sel{outline:2px solid var(--primary)!important;outline-offset:3px}
+#inspector{position:fixed;top:0;right:0;width:340px;height:100vh;background:var(--surface-container-lowest);border-left:1px solid var(--outline-variant);transform:translateX(100%);transition:transform var(--dur-medium) var(--ease-standard);z-index:49;overflow:auto;padding:64px 20px 40px}
+body.inspecting #inspector{transform:translateX(0)} body.inspecting main{margin-right:340px}
+#inspector .iclose{position:absolute;top:16px;right:16px;border:0;background:none;color:var(--on-surface-variant);cursor:pointer}
+#inspector .nm{font:600 20px/28px var(--font-body)}#inspector .file{font:400 12px/16px ui-monospace,monospace;color:var(--on-surface-variant)}
+#inspector .desc{font:400 14px/20px var(--font-body);color:var(--on-surface-variant);margin-top:8px}
+#inspector h4{font:500 12px/16px var(--font-body);color:var(--on-surface-variant);margin:20px 0 8px}
+.prop{padding:8px 0;border-bottom:1px solid var(--outline-variant)}.prop .pn{font:500 13px ui-monospace,monospace}.prop .pt{font:12px ui-monospace,monospace;color:var(--primary)}.prop .pdef{font:12px ui-monospace,monospace;color:var(--on-surface-variant)}
+.tok{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer}.tok:hover{background:var(--surface-container)}
+.tok .tsw{width:22px;height:22px;border-radius:6px;border:1px solid var(--outline-variant);flex:0 0 22px}.tok .tn{font:500 12px ui-monospace,monospace}.tok .tr{font:400 12px/16px var(--font-body);color:var(--on-surface-variant)}.tok .tv{margin-left:auto;font:12px ui-monospace,monospace;color:var(--on-surface-variant)}
+.metric{display:flex;justify-content:space-between;font:12px ui-monospace,monospace;padding:6px 0;border-bottom:1px dashed var(--outline-variant)}
+.copyprompt{width:100%;margin-top:16px;font:500 14px/20px var(--font-body);background:var(--primary);color:var(--on-primary);border:0;border-radius:999px;padding:10px;cursor:pointer}
+.copied{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--inverse-surface);color:var(--inverse-on-surface);font:400 12px/16px var(--font-body);padding:8px 16px;border-radius:8px;opacity:0;transition:opacity .2s;z-index:60;pointer-events:none}.copied.show{opacity:1}
+@media (max-width:760px){nav.side{display:none}main{padding:72px 16px 80px}#topctl{left:16px;right:16px;flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-more-v" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 8-2.5 8h17S18 15 18 9"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M16 3v4M8 3v4M3.5 10h17"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-location" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-language" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5s6 6.3 6 10.5a6 6 0 0 1-12 0c0-4.2 6-10.5 6-10.5z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7 14l4-4 3 3 5-6"/></symbol>
+</svg>
+<div id="topctl">
+  <button class="ds-btn" type="button" onclick="copyFullSystem()">Install design system</button>
+  <select id="themeSel" aria-label="Theme"><option value="">Light</option><option value="dark">Dark</option></select>
+  <select id="langSel" aria-label="Copy-as-prompt target"></select>
+  <button id="devToggle" type="button" onclick="toggleDev()">Dev Mode</button>
+</div>
+<aside id="inspector" aria-label="Inspector"><button class="iclose" type="button" onclick="closeInspector()" aria-label="Close inspector"><svg class="ico"><use href="#i-close"/></svg></button><div id="inspectorBody"></div></aside>
+<div class="copied" id="copied" role="status">Copied</div>
+
+<nav class="side" aria-label="Sections">
+  <div class="brand">Prayer Tracker DS</div>
+  <a class="concept-link" href="concept.html">Concept preview</a>
+  <div class="grp">Foundations</div>
+  <a href="#colors">Color</a><a href="#type">Typography</a><a href="#shape">Shape</a><a href="#elevation">Elevation</a><a href="#states">State layers</a><a href="#spacing">Spacing</a><a href="#motion">Motion</a><a href="#icons">Icons</a>
+  <div class="grp">Actions</div>
+  <a href="#button">Buttons</a><a href="#iconbutton">Icon buttons</a><a href="#fab">FAB</a><a href="#segmented">Segmented buttons</a>
+  <div class="grp">Communication</div>
+  <a href="#badge">Badge</a><a href="#progress">Progress</a><a href="#snackbar">Snackbar</a><a href="#tooltip">Tooltip</a>
+  <div class="grp">Containment</div>
+  <a href="#card">Card</a><a href="#carousel">Carousel</a><a href="#divider">Divider</a><a href="#list">Lists</a><a href="#sheet">Bottom sheet</a><a href="#dialog">Dialog</a>
+  <div class="grp">Navigation</div>
+  <a href="#topbar">Top app bar</a><a href="#navbar">Navigation bar</a><a href="#rail">Navigation rail</a><a href="#drawer">Navigation drawer</a><a href="#tabs">Tabs</a><a href="#search">Search</a><a href="#menu">Menu</a>
+  <div class="grp">Selection</div>
+  <a href="#checkbox">Checkbox</a><a href="#chips">Chips</a><a href="#radio">Radio button</a><a href="#switch">Switch</a><a href="#slider">Slider</a><a href="#datepicker">Date picker</a><a href="#timepicker">Time picker</a>
+  <div class="grp">Text inputs</div>
+  <a href="#textfield">Text field</a>
+  <div class="grp">App extensions</div>
+  <a href="#prayerrow">Prayer row</a><a href="#qadatile">Qada tile</a><a href="#daycell">History cells</a>
+</nav>
+
+<main>
+  <header style="margin-bottom:40px"><h1 class="t-display-s">Prayer Tracker design system</h1>
+    <p class="sec-desc" style="margin-top:8px">Material 3 structure, "sky of the day" direction: quiet neutrals, one indigo interaction colour, sky colours only as thin state strips. Light and dark, following the system. Source of truth: <code>styles.css</code>. Turn on Dev Mode to inspect a component; Copy as prompt builds it in any framework.</p></header>
+
+  <!-- ===== FOUNDATIONS ===== -->
+  <section id="colors"><h2 class="sec">Color</h2><p class="sec-desc">M3 colour roles. Every fill has its paired <code>on-*</code> colour; ratios are noted in <code>styles.css</code>. Sky and history colours are app extensions used only as small state marks, never for text.</p><div class="colors" id="colorGrid"></div></section>
+  <section id="type"><h2 class="sec">Typography</h2><p class="sec-desc">Golos Text (Latin + Cyrillic, for English, Uzbek and Russian). Weights 400/500/600 only; nothing below 12px. Times and counts use tabular figures.</p><div id="typeList"></div></section>
+  <section id="shape"><h2 class="sec">Shape</h2><p class="sec-desc">M3 shape scale. Panels use medium (12), sheets and dialogs extra-large (28), buttons and chips full or small.</p><div class="shapes" id="shapeList"></div></section>
+  <section id="elevation"><h2 class="sec">Elevation</h2><p class="sec-desc">Border first, then a soft shadow (alpha under .08 in light). Dark mode uses tonal surfaces and a faint top edge instead of glow.</p><div class="elevs" id="elevList"></div></section>
+  <section id="states"><h2 class="sec">State layers</h2><p class="sec-desc">A tint of the content colour over the component: hover 8%, focus 10% plus a 2px ring, pressed 10%, dragged 16%, disabled 38% opacity.</p>
+    <div class="stage"><div class="cell"><span class="btn btn-tonal sl" data-insp="button">Enabled</span><span class="spec">enabled</span></div><div class="cell"><span class="btn btn-tonal sl is-hover" data-insp="button">Hover</span><span class="spec">hover .08</span></div><div class="cell"><span class="btn btn-tonal sl is-focus" data-insp="button">Focus</span><span class="spec">focus .10 + ring</span></div><div class="cell"><span class="btn btn-tonal sl is-pressed" data-insp="button">Pressed</span><span class="spec">pressed .10</span></div><div class="cell"><span class="btn btn-tonal is-disabled" data-insp="button">Disabled</span><span class="spec">disabled .38</span></div></div></section>
+  <section id="spacing"><h2 class="sec">Spacing</h2><p class="sec-desc">4dp grid. Roles: related 8, section 24, major 32, gutter 16, list row 56, touch target 48.</p><div id="spacingList"></div></section>
+  <section id="motion"><h2 class="sec">Motion</h2><p class="sec-desc">M3 easing: standard and emphasized <code>cubic-bezier(.2,0,0,1)</code>, decelerate for entering, accelerate for leaving. Short 100ms for state changes, medium 250ms for switches and sheets, long 400ms for screen changes. Reduced motion turns indeterminate animation off.</p></section>
+  <section id="icons"><h2 class="sec">Icons</h2><p class="sec-desc">Outlined, Material-style, drawn as an inline sprite that follows <code>currentColor</code> and <code>--icon-stroke</code>. Use <code>&lt;svg class="ico"&gt;&lt;use href="#i-today"/&gt;&lt;/svg&gt;</code>.</p><div class="iconGrid" id="iconGrid"></div></section>
+
+  <!-- ===== ACTIONS ===== -->
+  <section id="button"><h2 class="sec">Buttons</h2><p class="sec-desc">Five M3 variants. Filled is the one main action per screen (for example "Save"); tonal and outlined for secondary actions; text for low emphasis.</p>
+    <div class="stage">
+      <div class="cell"><button class="btn btn-elevated sl" data-insp="button">Export</button><span class="spec">elevated</span></div>
+      <div class="cell"><button class="btn btn-filled sl" data-insp="button">Save</button><span class="spec">filled</span></div>
+      <div class="cell"><button class="btn btn-tonal sl" data-insp="button"><svg class="ico"><use href="#i-plus"/></svg>Add qada</button><span class="spec">filled tonal + icon</span></div>
+      <div class="cell"><button class="btn btn-outlined sl" data-insp="button">Import</button><span class="spec">outlined</span></div>
+      <div class="cell"><button class="btn btn-text sl" data-insp="button">Cancel</button><span class="spec">text</span></div>
+      <div class="cell"><button class="btn btn-filled" disabled data-insp="button">Save</button><span class="spec">disabled</span></div>
+    </div></section>
+
+  <section id="iconbutton"><h2 class="sec">Icon buttons</h2><p class="sec-desc">Standard, filled, tonal, outlined; toggle variants show selected and unselected. Every icon button has an accessible name.</p>
+    <div class="stage">
+      <div class="cell"><button class="iconbtn sl" aria-label="More" data-insp="iconbutton"><svg class="ico"><use href="#i-more-v"/></svg></button><span class="spec">standard</span></div>
+      <div class="cell"><button class="iconbtn iconbtn-filled sl" aria-label="Add" data-insp="iconbutton"><svg class="ico"><use href="#i-plus"/></svg></button><span class="spec">filled</span></div>
+      <div class="cell"><button class="iconbtn iconbtn-tonal sl" aria-label="Undo" data-insp="iconbutton"><svg class="ico"><use href="#i-undo"/></svg></button><span class="spec">tonal</span></div>
+      <div class="cell"><button class="iconbtn iconbtn-outlined sl" aria-label="Edit day" data-insp="iconbutton"><svg class="ico"><use href="#i-edit"/></svg></button><span class="spec">outlined</span></div>
+      <div class="cell"><button class="iconbtn sl" aria-pressed="false" aria-label="Reminders" data-insp="iconbutton"><svg class="ico"><use href="#i-bell"/></svg></button><span class="spec">toggle off</span></div>
+      <div class="cell"><button class="iconbtn selected sl" aria-pressed="true" aria-label="Reminders" data-insp="iconbutton"><svg class="ico"><use href="#i-bell"/></svg></button><span class="spec">toggle on</span></div>
+      <div class="cell"><button class="iconbtn iconbtn-outlined selected sl" aria-pressed="true" aria-label="Dark theme" data-insp="iconbutton"><svg class="ico"><use href="#i-moon"/></svg></button><span class="spec">outlined on</span></div>
+    </div></section>
+
+  <section id="fab"><h2 class="sec">FAB</h2><p class="sec-desc">Small, regular, large, extended. Not used on Today (ticks are the actions); kept for future modules.</p>
+    <div class="stage">
+      <div class="cell"><button class="fab fab-small sl" aria-label="Add" data-insp="fab"><svg class="ico"><use href="#i-plus"/></svg></button><span class="spec">small 40</span></div>
+      <div class="cell"><button class="fab sl" aria-label="Add" data-insp="fab"><svg class="ico"><use href="#i-plus"/></svg></button><span class="spec">regular 56</span></div>
+      <div class="cell"><button class="fab fab-large sl" aria-label="Add" data-insp="fab"><svg class="ico"><use href="#i-plus"/></svg></button><span class="spec">large 96</span></div>
+      <div class="cell"><button class="fab fab-extended sl" data-insp="fab"><svg class="ico"><use href="#i-edit"/></svg>Edit day</button><span class="spec">extended</span></div>
+    </div></section>
+
+  <section id="segmented"><h2 class="sec">Segmented buttons</h2><p class="sec-desc">Single select switches the History view; multi-select picks several options.</p>
+    <div class="stage">
+      <div class="cell"><div class="segmented" role="radiogroup" aria-label="History view" data-insp="segmented"><button class="seg on" role="radio" aria-checked="true"><svg class="ico"><use href="#i-check"/></svg>By days</button><button class="seg" role="radio" aria-checked="false">By prayer</button></div><span class="spec">single select</span></div>
+      <div class="cell"><div class="segmented" aria-label="Show prayers" data-insp="segmented"><button class="seg on" aria-pressed="true"><svg class="ico"><use href="#i-check"/></svg>Fard</button><button class="seg on" aria-pressed="true"><svg class="ico"><use href="#i-check"/></svg>Witr</button><button class="seg" aria-pressed="false">Tahajjud</button></div><span class="spec">multi select</span></div>
+    </div></section>
+
+  <!-- ===== COMMUNICATION ===== -->
+  <section id="badge"><h2 class="sec">Badge</h2><p class="sec-desc">Small dot for "new"; large shows a count.</p>
+    <div class="stage">
+      <div class="cell"><span class="badge-host" data-insp="badge"><svg class="ico"><use href="#i-bell"/></svg><span class="badge badge-dot"></span></span><span class="spec">small dot</span></div>
+      <div class="cell"><span class="badge-host" data-insp="badge"><svg class="ico"><use href="#i-history"/></svg><span class="badge">3</span></span><span class="spec">large number</span></div>
+    </div></section>
+
+  <section id="progress"><h2 class="sec">Progress indicators</h2><p class="sec-desc">Linear and circular; determinate shows a value (for example qada made up this month), indeterminate shows waiting (fetching prayer times).</p>
+    <div class="stage col">
+      <div><div class="progress" role="progressbar" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100" aria-label="Qada made up" data-insp="progress"><span style="width:65%"></span></div><span class="spec">linear determinate 65%</span></div>
+      <div><div class="progress indet" role="progressbar" aria-label="Loading" data-insp="progress"><span></span></div><span class="spec">linear indeterminate</span></div>
+      <div style="display:flex;gap:24px"><svg class="spinner" viewBox="0 0 40 40" role="progressbar" aria-valuenow="70" aria-label="Done today" data-insp="progress"><circle class="trk" cx="20" cy="20" r="16"/><circle class="ind" cx="20" cy="20" r="16" stroke-dasharray="70 101"/></svg><svg class="spinner indet" viewBox="0 0 40 40" role="progressbar" aria-label="Loading" data-insp="progress"><circle class="trk" cx="20" cy="20" r="16"/><circle class="ind" cx="20" cy="20" r="16" stroke-dasharray="30 101"/></svg></div>
+    </div></section>
+
+  <section id="snackbar"><h2 class="sec">Snackbar</h2><p class="sec-desc">Short confirmation at the bottom. The action names what it does.</p>
+    <div class="stage col">
+      <div class="snackbar" role="status" data-insp="snackbar"><span class="msg">Prayer times updated</span></div>
+      <div class="snackbar" role="status" data-insp="snackbar"><span class="msg">Fajr qada made up. 11 left.</span><button class="btn">Undo</button></div>
+    </div></section>
+
+  <section id="tooltip"><h2 class="sec">Tooltip</h2><p class="sec-desc">Plain names an icon; rich explains a setting.</p>
+    <div class="stage">
+      <div class="cell"><span class="tooltip" role="tooltip" data-insp="tooltip">Edit day</span><span class="spec">plain</span></div>
+      <div class="cell"><div class="tooltip-rich" role="tooltip" data-insp="tooltip"><div class="tt">Exact reminders</div>Android asks you to allow exact alarms. Without it, reminders can arrive a few minutes late.</div><span class="spec">rich</span></div>
+    </div></section>
+
+  <!-- ===== CONTAINMENT ===== -->
+  <section id="card"><h2 class="sec">Card</h2><p class="sec-desc">Elevated, filled, outlined. The app's panels are outlined cards with zero padding (lists sit inside).</p>
+    <div class="stage tint">
+      <div class="card card-elevated" style="width:220px" data-insp="card"><div class="t-title-m">This month</div><div class="t-body-m muted">14 qada made up</div></div>
+      <div class="card card-filled" style="width:220px" data-insp="card"><div class="t-title-m">This month</div><div class="t-body-m muted">14 qada made up</div></div>
+      <div class="card card-outlined" style="width:220px" data-insp="card"><div class="t-title-m">This month</div><div class="t-body-m muted">14 qada made up</div></div>
+    </div></section>
+
+  <section id="carousel"><h2 class="sec">Carousel</h2><p class="sec-desc">Horizontal, snapping. Reserved for future modules (for example fasting or reading summaries).</p>
+    <div class="stage col"><div class="carousel" data-insp="carousel"><div class="item lg"><div class="t-title-m">Prayer</div><div class="t-body-m muted">41 qada left</div></div><div class="item"><div class="t-title-m">Fasting</div><div class="t-body-m muted">Not set up</div></div><div class="item"><div class="t-title-m">Reading</div><div class="t-body-m muted">Not set up</div></div><div class="item"><div class="t-title-m">More</div></div></div></div></section>
+
+  <section id="divider"><h2 class="sec">Divider</h2><p class="sec-desc">Full width between sections, inset between list rows.</p>
+    <div class="stage col"><span class="spec">full</span><hr class="divider" data-insp="divider"><span class="spec">inset 16</span><hr class="divider inset" data-insp="divider"></div></section>
+
+  <section id="list"><h2 class="sec">Lists</h2><p class="sec-desc">One, two and three line items with leading icons and trailing text or controls. Rows are 56 / 72 / 88.</p>
+    <div class="stage tint col"><div class="panel" data-insp="list">
+      <div class="li"><svg class="ico lead"><use href="#i-language"/></svg><div class="txt"><div class="hl">Language</div></div><span class="trail">English</span></div>
+      <div class="li two"><svg class="ico lead"><use href="#i-location"/></svg><div class="txt"><div class="hl">Location</div><div class="sp">Tashkent, Uzbekistan</div></div><svg class="ico lead"><use href="#i-chevron-right"/></svg></div>
+      <div class="li three"><svg class="ico lead"><use href="#i-clock"/></svg><div class="txt"><div class="hl">Calculation method</div><div class="sp">Muslim World League. Changing it downloads this month's times again.</div></div></div>
+    </div></div></section>
+
+  <section id="sheet"><h2 class="sec">Bottom sheet</h2><p class="sec-desc">Standard sits in the layout; modal covers content with a scrim. Used to edit a past day.</p>
+    <div class="stage tint"><div class="frame" style="height:360px" data-insp="sheet"><div class="scrim" style="position:absolute;inset:0"></div><div class="sheet modal" style="position:absolute;left:0;right:0;bottom:0"><div class="handle"></div><div class="t-title-l">Tuesday, 1 December</div><div class="t-body-m muted" style="margin:4px 0 16px">Change any prayer for this day.</div><div class="prow"><span class="strip" style="background:var(--sky-fajr)"></span><span class="name">Fajr</span><span class="time">On time</span></div><div class="prow"><span class="strip"></span><span class="name">Dhuhr</span><span class="time">Owed</span></div></div></div></div></section>
+
+  <section id="dialog"><h2 class="sec">Dialog</h2><p class="sec-desc">Basic dialogs confirm destructive actions and name what will happen; full-screen dialogs hold multi-step forms.</p>
+    <div class="stage tint">
+      <div class="dialog" role="dialog" aria-labelledby="dlg1" data-insp="dialog"><div class="dt" id="dlg1">Replace history?</div><div class="db">Importing this file replaces all your history with the file's 12,410 records. This cannot be undone.</div><div class="da"><button class="btn btn-text">Cancel</button><button class="btn btn-text" style="color:var(--error)">Replace history</button></div></div>
+      <div class="frame" style="height:300px" data-insp="dialog"><div class="dialog dialog-full"><div class="topbar"><button class="iconbtn" aria-label="Close"><svg class="ico"><use href="#i-close"/></svg></button><span class="ttl" style="font-size:16px">Starting qada</span><button class="btn btn-text">Save</button></div><div style="padding:8px 16px" class="t-body-m muted">Full-screen dialog for the starting-qada form.</div></div></div>
+    </div></section>
+
+  <!-- ===== NAVIGATION ===== -->
+  <section id="topbar"><h2 class="sec">Top app bar</h2><p class="sec-desc">Center-aligned, small, medium, large. Settings uses large; edit flows use small with back.</p>
+    <div class="stage tint col">
+      <div class="topbar center" data-insp="topbar"><button class="iconbtn" aria-label="Menu"><svg class="ico"><use href="#i-menu"/></svg></button><span class="ttl">History</span><button class="iconbtn" aria-label="Export"><svg class="ico"><use href="#i-download"/></svg></button></div>
+      <div class="topbar" data-insp="topbar"><button class="iconbtn" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button><span class="ttl">Edit day</span><button class="iconbtn" aria-label="More"><svg class="ico"><use href="#i-more-v"/></svg></button></div>
+      <div class="topbar medium" data-insp="topbar"><button class="iconbtn" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button><span class="ttl">Starting qada</span></div>
+      <div class="topbar large scrolled" data-insp="topbar"><button class="iconbtn" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button><span class="ttl">Settings</span></div>
+    </div></section>
+
+  <section id="navbar"><h2 class="sec">Navigation bar</h2><p class="sec-desc">Three destinations: Today, History, Settings. The active one gets the tonal pill.</p>
+    <div class="stage tint col"><nav class="navbar" aria-label="Main" data-insp="navbar"><a class="ni on" href="#" aria-current="page"><span class="pill"><svg class="ico"><use href="#i-today"/></svg></span>Today</a><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-history"/></svg></span>History</a><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</a></nav></div></section>
+
+  <section id="rail"><h2 class="sec">Navigation rail</h2><p class="sec-desc">Replaces the bar on tablets and landscape.</p>
+    <div class="stage tint"><nav class="rail" aria-label="Main" data-insp="rail"><a class="ni on"><span class="pill"><svg class="ico"><use href="#i-today"/></svg></span>Today</a><a class="ni"><span class="pill"><svg class="ico"><use href="#i-history"/></svg></span>History</a><a class="ni"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</a></nav></div></section>
+
+  <section id="drawer"><h2 class="sec">Navigation drawer</h2><p class="sec-desc">Standard and modal. Used to switch modules once fasting and reading exist; hidden with one module.</p>
+    <div class="stage tint"><div class="drawer" data-insp="drawer"><div class="hd">Modules</div><div class="di on"><svg class="ico"><use href="#i-today"/></svg>Prayer<span class="cnt">41</span></div><div class="di"><svg class="ico"><use href="#i-sun"/></svg>Fasting</div><div class="di"><svg class="ico"><use href="#i-chart"/></svg>Reading</div></div><div class="drawer modal" data-insp="drawer"><div class="hd">Modal</div><div class="di on"><svg class="ico"><use href="#i-today"/></svg>Prayer</div><div class="di"><svg class="ico"><use href="#i-settings"/></svg>Settings</div></div></div></section>
+
+  <section id="tabs"><h2 class="sec">Tabs</h2><p class="sec-desc">Primary for top-level content, secondary inside a view, scrollable when labels are many.</p>
+    <div class="stage tint col">
+      <div class="tabs primary" role="tablist" data-insp="tabs"><button class="tab on" role="tab" aria-selected="true">Fajr</button><button class="tab" role="tab">Dhuhr</button><button class="tab" role="tab">Asr</button></div>
+      <div class="tabs secondary" role="tablist" data-insp="tabs"><button class="tab on" role="tab" aria-selected="true">Week</button><button class="tab" role="tab">Month</button><button class="tab" role="tab">Year</button></div>
+      <div class="tabs primary scroll" role="tablist" data-insp="tabs"><button class="tab on" role="tab" aria-selected="true">Fajr</button><button class="tab" role="tab">Dhuhr</button><button class="tab" role="tab">Asr</button><button class="tab" role="tab">Maghrib</button><button class="tab" role="tab">Isha</button><button class="tab" role="tab">Witr</button><button class="tab" role="tab">Tahajjud</button></div>
+    </div></section>
+
+  <section id="search"><h2 class="sec">Search</h2><p class="sec-desc">Search bar, and search view with results. Used to find a city for prayer times.</p>
+    <div class="stage tint col">
+      <div class="search" role="search" data-insp="search"><svg class="ico"><use href="#i-search"/></svg><span class="q">Search city</span></div>
+      <div class="searchview" data-insp="search"><div class="search"><svg class="ico"><use href="#i-back"/></svg><span class="q" style="color:var(--on-surface)">Sama</span><svg class="ico"><use href="#i-close"/></svg></div><div class="li"><svg class="ico lead"><use href="#i-location"/></svg><div class="txt"><div class="hl">Samarkand</div><div class="sp">Uzbekistan</div></div></div><div class="li"><svg class="ico lead"><use href="#i-location"/></svg><div class="txt"><div class="hl">Samara</div><div class="sp">Russia</div></div></div></div>
+    </div></section>
+
+  <section id="menu"><h2 class="sec">Menu</h2><p class="sec-desc">Dropdown of actions or choices.</p>
+    <div class="stage tint"><div class="menu" role="menu" data-insp="menu"><div class="mi" role="menuitem"><svg class="ico"><use href="#i-download"/></svg>Export history</div><div class="mi" role="menuitem"><svg class="ico"><use href="#i-upload"/></svg>Import history</div><hr class="divider" style="margin:8px 0"><div class="mi" role="menuitem"><svg class="ico"><use href="#i-info"/></svg>About</div></div></div></section>
+
+  <!-- ===== SELECTION ===== -->
+  <section id="checkbox"><h2 class="sec">Checkbox</h2><p class="sec-desc">Unchecked, checked, indeterminate, error. Hit area 48.</p>
+    <div class="stage">
+      <div class="cell"><span class="hit sl" data-insp="checkbox"><span class="checkbox" role="checkbox" aria-checked="false"></span></span><span class="spec">off</span></div>
+      <div class="cell"><span class="hit sl" data-insp="checkbox"><span class="checkbox on" role="checkbox" aria-checked="true"><svg class="ico"><use href="#i-check"/></svg></span></span><span class="spec">on</span></div>
+      <div class="cell"><span class="hit sl" data-insp="checkbox"><span class="checkbox mixed" role="checkbox" aria-checked="mixed"><svg class="ico"><use href="#i-minus"/></svg></span></span><span class="spec">indeterminate</span></div>
+      <div class="cell"><span class="hit sl" data-insp="checkbox"><span class="checkbox error" role="checkbox" aria-checked="false" aria-invalid="true"></span></span><span class="spec">error</span></div>
+    </div></section>
+
+  <section id="chips"><h2 class="sec">Chips</h2><p class="sec-desc">Assist, filter, input, suggestion.</p>
+    <div class="stage">
+      <div class="cell"><button class="chip assist sl" data-insp="chips"><svg class="ico"><use href="#i-location"/></svg>Use my location</button><span class="spec">assist</span></div>
+      <div class="cell"><button class="chip filter on sl" aria-pressed="true" data-insp="chips"><svg class="ico"><use href="#i-check"/></svg>Witr</button><span class="spec">filter on</span></div>
+      <div class="cell"><button class="chip filter sl" aria-pressed="false" data-insp="chips">Tahajjud</button><span class="spec">filter off</span></div>
+      <div class="cell"><span class="chip input" data-insp="chips">Tashkent<svg class="ico x"><use href="#i-close"/></svg></span><span class="spec">input</span></div>
+      <div class="cell"><button class="chip sl" data-insp="chips">Muslim World League</button><span class="spec">suggestion</span></div>
+    </div></section>
+
+  <section id="radio"><h2 class="sec">Radio button</h2><p class="sec-desc">One choice from a short list, for example Asr school.</p>
+    <div class="stage"><div class="cell"><span class="hit sl" data-insp="radio"><span class="radio on" role="radio" aria-checked="true"></span></span><span class="spec">Hanafi · on</span></div><div class="cell"><span class="hit sl" data-insp="radio"><span class="radio" role="radio" aria-checked="false"></span></span><span class="spec">Standard · off</span></div><div class="cell"><span class="hit" data-insp="radio"><span class="radio is-disabled" role="radio" aria-checked="false" aria-disabled="true"></span></span><span class="spec">disabled</span></div></div></section>
+
+  <section id="switch"><h2 class="sec">Switch</h2><p class="sec-desc">Immediate on/off settings: Witr, Tahajjud, reminders.</p>
+    <div class="stage"><div class="cell"><span class="switch on" role="switch" aria-checked="true" aria-label="Witr" data-insp="switch"></span><span class="spec">on</span></div><div class="cell"><span class="switch" role="switch" aria-checked="false" aria-label="Tahajjud" data-insp="switch"></span><span class="spec">off</span></div><div class="cell"><span class="switch on is-disabled" role="switch" aria-checked="true" aria-disabled="true" data-insp="switch"></span><span class="spec">disabled</span></div></div></section>
+
+  <section id="slider"><h2 class="sec">Slider</h2><p class="sec-desc">Continuous and discrete, single and range. For example reminder lead time in minutes.</p>
+    <div class="stage">
+      <div class="cell"><div class="slider" role="slider" aria-valuenow="40" aria-label="Continuous" data-insp="slider"><span class="trk"></span><span class="act" style="left:0;width:40%"></span><span class="thumb" style="left:40%"></span></div><span class="spec">continuous</span></div>
+      <div class="cell"><div class="slider" role="slider" aria-valuenow="10" aria-label="Minutes before" data-insp="slider"><span class="trk"></span><span class="act" style="left:0;width:50%"></span><span class="tick" style="left:25%"></span><span class="tick" style="left:75%"></span><span class="thumb" style="left:50%"></span><span class="val" style="left:50%">10</span></div><span class="spec">discrete + value</span></div>
+      <div class="cell"><div class="slider" role="group" aria-label="Range" data-insp="slider"><span class="trk"></span><span class="act" style="left:25%;width:45%"></span><span class="thumb" style="left:25%"></span><span class="thumb" style="left:70%"></span></div><span class="spec">range</span></div>
+    </div></section>
+
+  <section id="datepicker"><h2 class="sec">Date picker</h2><p class="sec-desc">Docked calendar for birth date and the date regular praying started.</p>
+    <div class="stage tint"><div class="picker" data-insp="datepicker"><div class="ph"><div class="t-label-m muted">Select date</div><div class="t-headline-s">Wed, 2 Dec</div></div><div style="display:flex;align-items:center;padding:4px 8px 8px"><span class="t-title-s" style="flex:1">December 2026</span><button class="iconbtn" aria-label="Previous month"><svg class="ico"><use href="#i-chevron-left"/></svg></button><button class="iconbtn" aria-label="Next month"><svg class="ico"><use href="#i-chevron-right"/></svg></button></div><div class="cal" id="cal"></div><div class="dialog da" style="width:auto;padding:0;margin-top:8px;background:none;box-shadow:none"><button class="btn btn-text">Cancel</button><button class="btn btn-text">OK</button></div></div></div></section>
+
+  <section id="timepicker"><h2 class="sec">Time picker</h2><p class="sec-desc">Input mode, 24-hour. Hour field selected.</p>
+    <div class="stage tint"><div class="picker" data-insp="timepicker"><div class="t-label-m muted" style="padding:0 12px 16px">Enter time</div><div class="clock"><span class="tb on num">05</span><span class="sep">:</span><span class="tb num">42</span></div><div class="dialog da" style="width:auto;padding:0;margin-top:16px;background:none;box-shadow:none"><button class="btn btn-text">Cancel</button><button class="btn btn-text">Set</button></div></div></div></section>
+
+  <!-- ===== TEXT INPUTS ===== -->
+  <section id="textfield"><h2 class="sec">Text field</h2><p class="sec-desc">Filled and outlined; empty, focused, filled, error, disabled. Labels are always visible; errors say how to fix.</p>
+    <div class="stage">
+      <div class="field filled empty" data-insp="textfield"><div class="box"><span class="lbl">Years</span></div><div class="help">Whole years, for example 3</div></div>
+      <div class="field filled focused" data-insp="textfield"><div class="box"><span class="lbl">Years</span><span class="val num">3</span></div><div class="help">1,095 days per prayer</div></div>
+      <div class="field filled error" data-insp="textfield"><div class="box"><span class="lbl">Years</span><span class="val">-2</span><svg class="ico" style="color:var(--error)"><use href="#i-info"/></svg></div><div class="help">Enter a whole number of 0 or more</div></div>
+      <div class="field outlined" data-insp="textfield"><div class="box"><span class="lbl">City</span><span class="val">Tashkent</span></div></div>
+      <div class="field outlined focused" data-insp="textfield"><div class="box"><svg class="ico"><use href="#i-search"/></svg><span class="lbl">City</span><span class="val">Sama</span><svg class="ico"><use href="#i-close"/></svg></div></div>
+      <div class="field outlined is-disabled" data-insp="textfield"><div class="box"><span class="lbl">Country</span><span class="val">Uzbekistan</span></div></div>
+    </div></section>
+
+  <!-- ===== APP EXTENSIONS ===== -->
+  <section id="prayerrow"><h2 class="sec">Prayer row <span class="spec">extension</span></h2><p class="sec-desc">One prayer on Today: sky strip (filled when prayed on time), name, start time, tick. The current prayer's name is medium weight. Tick hit area is 48.</p>
+    <div class="stage tint col"><div class="panel" data-insp="prayerrow">
+      <div class="prow"><span class="strip" style="background:var(--sky-fajr)"></span><span class="name">Fajr</span><span class="time">06:01</span><button class="tick on" aria-pressed="true" aria-label="Fajr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
+      <div class="prow current"><span class="strip"></span><span class="name">Asr</span><span class="time">15:21</span><button class="tick" aria-pressed="false" aria-label="Asr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
+      <div class="prow"><span class="strip"></span><span class="name">Witr</span><span class="time">—</span><button class="tick" aria-pressed="false" aria-label="Witr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
+    </div></div></section>
+
+  <section id="qadatile"><h2 class="sec">Qada tile <span class="spec">extension</span></h2><p class="sec-desc">Owed count per prayer. Tap makes up one (newest first); long-press undoes the last one. Two columns, hairline grid.</p>
+    <div class="stage tint col"><div class="panel qgrid" data-insp="qadatile"><button class="qtile sl" aria-label="Make up one Fajr. 12 left"><span class="n">Fajr</span><span class="c">12</span></button><button class="qtile sl" aria-label="Make up one Dhuhr. 8 left"><span class="n">Dhuhr</span><span class="c">8</span></button><button class="qtile sl" aria-label="Make up one Asr. 9 left"><span class="n">Asr</span><span class="c">9</span></button><button class="qtile sl" aria-label="Make up one Maghrib. 3 left"><span class="n">Maghrib</span><span class="c">3</span></button></div></div></section>
+
+  <section id="daycell"><h2 class="sec">History cells <span class="spec">extension</span></h2><p class="sec-desc">By days: one cell per day, colour plus shape so colour is never the only cue (all owed is an outline, menstruation has a dot, today is dashed). By prayer: one small box per prayer.</p>
+    <div class="stage">
+      <div class="cell"><span class="daycell ontime" role="img" aria-label="All on time" data-insp="daycell"></span><span class="spec">all on time</span></div>
+      <div class="cell"><span class="daycell madeup" role="img" aria-label="All done, some made up" data-insp="daycell"></span><span class="spec">made up</span></div>
+      <div class="cell"><span class="daycell some" role="img" aria-label="Some owed" data-insp="daycell"></span><span class="spec">some owed</span></div>
+      <div class="cell"><span class="daycell none" role="img" aria-label="All owed" data-insp="daycell"></span><span class="spec">all owed</span></div>
+      <div class="cell"><span class="daycell menstrual" role="img" aria-label="Menstruation day" data-insp="daycell"></span><span class="spec">menstruation</span></div>
+      <div class="cell"><span class="daycell today" role="img" aria-label="Today" data-insp="daycell"></span><span class="spec">today</span></div>
+      <div class="cell"><span style="display:flex;gap:4px" data-insp="daycell"><span class="boxcell ada" role="img" aria-label="On time"></span><span class="boxcell qada" role="img" aria-label="Made up"></span><span class="boxcell" role="img" aria-label="Owed"></span><span class="boxcell menstrual" role="img" aria-label="Menstruation"></span></span><span class="spec">by prayer</span></div>
+    </div></section>
+</main>
+
+<script>
+/* ===== Foundations (values read live from styles.css so they follow the theme) ===== */
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COLORS=['primary','on-primary','primary-container','on-primary-container','secondary','on-secondary','secondary-container','on-secondary-container','tertiary','on-tertiary','tertiary-container','on-tertiary-container','error','on-error','error-container','on-error-container','surface','on-surface','on-surface-variant','surface-container-lowest','surface-container-low','surface-container','surface-container-high','surface-container-highest','outline','outline-variant','inverse-surface','inverse-on-surface','inverse-primary','sky-fajr','sky-dhuhr','sky-asr','sky-maghrib','sky-night','sky-idle','day-ontime','day-madeup','day-some','day-none','day-menstrual'];
+const TYPE=[['t-display-l','400 / 57 / 64'],['t-display-m','400 / 45 / 52'],['t-display-s','600 / 40 / 44'],['t-headline-l','600 / 32 / 40'],['t-headline-m','600 / 28 / 36'],['t-headline-s','600 / 24 / 32'],['t-title-l','500 / 22 / 28'],['t-title-m','500 / 16 / 24'],['t-title-s','500 / 14 / 20'],['t-body-l','400 / 16 / 24'],['t-body-m','400 / 14 / 20'],['t-body-s','400 / 12 / 16'],['t-label-l','500 / 14 / 20'],['t-label-m','500 / 12 / 16'],['t-label-s','500 / 12 / 16 (M3 11 raised to 12)']];
+const SPACING=[['sp-4',4],['sp-8',8],['sp-12',12],['sp-16',16],['sp-24',24],['sp-32',32],['sp-48',48],['sp-64',64]];
+function renderFoundations(){
+ colorGrid.innerHTML=COLORS.map(n=>`<div class="sw"><div class="c" style="background:var(--${n})"></div><div class="m"><div class="n">${n}</div><div class="v">${cssv('--'+n)}</div></div></div>`).join('');
+}
+renderFoundations();
+new MutationObserver(renderFoundations).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+typeList.innerHTML=TYPE.map(([n,m])=>`<div class="typerow"><div class="tk">${n}<br>${m}</div><div class="${n}">Fajr · Бомдод · Фаджр 06:01</div></div>`).join('');
+spacingList.innerHTML=SPACING.map(([n,v])=>`<div class="sprow"><div class="lbl">${n} · ${v}px</div><div class="bar" style="width:${v*4}px"></div></div>`).join('');
+shapeList.innerHTML=[['none','--r-none'],['xs 4','--r-xs'],['sm 8','--r-sm'],['md 12','--r-md'],['lg 16','--r-lg'],['xl 28','--r-xl'],['full','--r-full']].map(([l,v])=>`<div style="border-radius:var(${v})">${l}</div>`).join('');
+elevList.innerHTML=[0,1,2,3,4,5].map(i=>`<div style="box-shadow:var(--elev-${i}),var(--edge);background:var(--surface-container-lowest)">level ${i}</div>`).join('');
+const ICONS=['today','history','settings','check','minus','plus','undo','back','close','menu','search','more-v','chevron-right','chevron-left','chevron-down','bell','calendar','clock','sun','moon','location','language','download','upload','edit','trash','info','drop','chart'];
+iconGrid.innerHTML=ICONS.map(n=>`<div class="it"><svg class="ico ico--lg"><use href="#i-${n}"/></svg><div class="nm">i-${n}</div></div>`).join('');
+cal.innerHTML=['M','T','W','T','F','S','S'].map(d=>`<span class="dow">${d}</span>`).join('')+'<span></span>'+Array.from({length:31},(_,i)=>`<span class="${i===1?'sel':''}">${i+1}</span>`).join('');
+
+/* ===== SPECS: one per component. Token entries name a CSS variable; value + swatch are read live. ===== */
+const T=(r,n)=>({r,n});
+const S=(name,file,desc,props,tokens,metrics)=>({name,file:'lib/core/ui/'+file,desc,props,tokens,metrics});
+const P=(n,t,def,d)=>({n,t,def,d});
+const SPECS={
+ button:S('Button','button.dart','M3 common button. Variants elevated / filled / filled-tonal / outlined / text; states enabled, hover, focus, pressed, disabled. One filled button per screen at most.',[P('label','String'),P('onPressed','VoidCallback?'),P('variant','elevated|filled|tonal|outlined|text','filled'),P('icon','IconData?'),P('enabled','bool','true')],[T('filled fill','--primary'),T('filled label','--on-primary'),T('tonal fill','--secondary-container'),T('tonal label','--on-secondary-container'),T('outlined border','--outline'),T('text/outlined label','--primary'),T('elevated fill','--surface-container-low'),T('focus ring','--focus-ring')],[['height','40'],['radius','--r-full'],['padding','h 24 (text 12)'],['label','label-l 500/14'],['icon','18']]),
+ iconbutton:S('IconButton','icon_button.dart','Icon-only action. Variants standard / filled / tonal / outlined; optional toggle with selected state. Always has a semantic label.',[P('icon','IconData'),P('label','String','','screen-reader name'),P('variant','standard|filled|tonal|outlined','standard'),P('selected','bool?','null','null = not a toggle')],[T('standard icon','--on-surface-variant'),T('selected icon','--primary'),T('filled fill','--primary'),T('tonal fill','--secondary-container'),T('outlined border','--outline'),T('outlined selected fill','--inverse-surface')],[['size','40 (hit 48)'],['icon','24'],['radius','--r-full']]),
+ fab:S('Fab','fab.dart','Floating action button: small / regular / large / extended. Reserved; Today does not use one.',[P('icon','IconData'),P('label','String?','','extended only'),P('size','small|regular|large','regular')],[T('fill','--primary-container'),T('content','--on-primary-container'),T('shadow','--elev-3')],[['small','40, r 12'],['regular','56, r 16'],['large','96, r 28'],['extended','h 56, pad 16']]),
+ segmented:S('SegmentedButton','segmented_button.dart','2–5 segments, single or multi select. Selected segment shows a check and the secondary container.',[P('segments','List<Segment>'),P('selected','Set<T>'),P('multiSelect','bool','false')],[T('border','--outline'),T('selected fill','--secondary-container'),T('selected label','--on-secondary-container'),T('label','--on-surface')],[['height','40'],['radius','--r-full'],['min segment','96']]),
+ badge:S('Badge','badge.dart','Small dot or large count on an icon.',[P('count','int?','null','null = dot')],[T('fill','--error'),T('label','--on-error')],[['dot','6'],['large','h 16, min w 16'],['label','12/16 500']]),
+ progress:S('Progress','progress.dart','Linear and circular, determinate or indeterminate. Indeterminate stops under reduced motion.',[P('value','double?','null','null = indeterminate'),P('type','linear|circular','linear')],[T('indicator','--primary'),T('track','--secondary-container')],[['linear height','4'],['circular','40, stroke 4']]),
+ snackbar:S('Snackbar','snackbar.dart','Brief message with an optional action; the action names what it does ("Undo").',[P('message','String'),P('actionLabel','String?'),P('onAction','VoidCallback?')],[T('fill','--inverse-surface'),T('text','--inverse-on-surface'),T('action','--inverse-primary')],[['min height','48'],['radius','--r-xs'],['max width','344']]),
+ tooltip:S('Tooltip','tooltip.dart','Plain labels an icon; rich adds a title and explanation.',[P('message','String'),P('title','String?','','rich only')],[T('plain fill','--inverse-surface'),T('plain text','--inverse-on-surface'),T('rich fill','--surface-container'),T('rich text','--on-surface-variant')],[['plain','pad 4/8, r 4'],['rich','max 312, r 12']]),
+ card:S('Card','card.dart','Elevated / filled / outlined container. App panels are outlined cards with zero padding.',[P('variant','elevated|filled|outlined','outlined'),P('child','Widget'),P('padding','EdgeInsets','16')],[T('outlined fill','--surface-container-lowest'),T('border','--outline-variant'),T('filled fill','--surface-container-highest'),T('elevated fill','--surface-container-low'),T('shadow','--elev-1'),T('dark edge','--edge')],[['radius','--r-md (12)'],['padding','16']]),
+ carousel:S('Carousel','carousel.dart','Horizontal snapping list of large items. Reserved for module summaries.',[P('items','List<Widget>'),P('itemWidth','double','136')],[T('item fill','--surface-container-high'),T('text','--on-surface')],[['gap','8'],['radius','--r-lg'],['height','112']]),
+ divider:S('Divider','divider.dart','Hairline separator, full or inset.',[P('inset','double','0')],[T('color','--outline-variant')],[['thickness','1'],['inset','16']]),
+ list:S('ListItem','list_item.dart','One / two / three line rows with leading icon and trailing text or control, inside an outlined panel with hairline dividers.',[P('headline','String'),P('supporting','String?'),P('leading','Widget?'),P('trailing','Widget?'),P('onTap','VoidCallback?')],[T('headline','--on-surface'),T('supporting','--on-surface-variant'),T('divider','--outline-variant'),T('panel','--surface-container-lowest')],[['height','56 / 72 / 88'],['padding','h 16'],['gap','16']]),
+ sheet:S('BottomSheet','bottom_sheet.dart','Standard or modal sheet with a drag handle. Modal sits on a 32% scrim. Used for editing a past day.',[P('modal','bool','true'),P('child','Widget')],[T('fill','--surface-container-low'),T('handle','--on-surface-variant'),T('scrim','--scrim'),T('shadow (modal)','--elev-3')],[['radius','28 top'],['handle','32 × 4'],['padding','h 24']]),
+ dialog:S('Dialog','dialog.dart','Basic dialog names the consequence and the destructive action ("Replace history"); full-screen dialog holds forms.',[P('title','String'),P('content','Widget'),P('actions','List<Widget>'),P('fullScreen','bool','false')],[T('fill','--surface-container-high'),T('title','--on-surface'),T('body','--on-surface-variant'),T('destructive action','--error')],[['width','312'],['radius','--r-xl'],['padding','24']]),
+ topbar:S('TopAppBar','top_app_bar.dart','Center-aligned / small / medium / large. Turns surface-container when content scrolls under it.',[P('title','String'),P('size','center|small|medium|large','small'),P('leading','Widget?'),P('actions','List<Widget>')],[T('fill','--surface'),T('scrolled fill','--surface-container'),T('title','--on-surface')],[['small','64'],['medium','112'],['large','152'],['title','22/28 500 (medium 24, large 28 600)']]),
+ navbar:S('NavigationBar','navigation_bar.dart','Bottom bar with Today, History, Settings. Active item has a tonal pill.',[P('destinations','List<Destination>'),P('selectedIndex','int')],[T('fill','--surface-container-lowest'),T('border','--outline-variant'),T('active pill','--secondary-container'),T('active icon','--on-secondary-container'),T('inactive','--on-surface-variant')],[['height','80'],['pill','64 × 32'],['label','12/16 500']]),
+ rail:S('NavigationRail','navigation_rail.dart','Side rail for tablets and landscape; same destinations as the bar.',[P('destinations','List<Destination>'),P('selectedIndex','int')],[T('fill','--surface'),T('active pill','--secondary-container'),T('inactive','--on-surface-variant')],[['width','80'],['pill','56 × 32']]),
+ drawer:S('NavigationDrawer','navigation_drawer.dart','Standard or modal drawer for switching modules. Hidden while only one module exists.',[P('items','List<DrawerItem>'),P('selectedIndex','int'),P('modal','bool','false')],[T('fill','--surface-container-low'),T('active fill','--secondary-container'),T('active text','--on-secondary-container'),T('text','--on-surface-variant')],[['width','300'],['item','56, r full']]),
+ tabs:S('Tabs','tabs.dart','Primary (3px indicator) and secondary (2px full-width); fixed or scrollable.',[P('tabs','List<String>'),P('selected','int'),P('variant','primary|secondary','primary'),P('scrollable','bool','false')],[T('active','--primary'),T('inactive','--on-surface-variant'),T('divider','--outline-variant')],[['height','48'],['indicator','primary 40×3, secondary full×2']]),
+ search:S('Search','search.dart','Search bar and search view with results. Used for picking a city.',[P('hint','String'),P('query','String'),P('results','List<Widget>')],[T('fill','--surface-container-high'),T('text','--on-surface-variant'),T('divider','--outline-variant')],[['height','56'],['bar radius','--r-full'],['view radius','--r-xl']]),
+ menu:S('Menu','menu.dart','Dropdown of actions with optional leading icons and dividers.',[P('items','List<MenuItem>')],[T('fill','--surface-container'),T('text','--on-surface'),T('icon','--on-surface-variant'),T('shadow','--elev-2')],[['item','48'],['min width','112'],['radius','--r-xs']]),
+ checkbox:S('Checkbox','checkbox.dart','Unchecked / checked / indeterminate / error, 48 hit area.',[P('value','bool?','false','null = indeterminate'),P('onChanged','ValueChanged?'),P('isError','bool','false')],[T('checked fill','--primary'),T('check','--on-primary'),T('border','--on-surface-variant'),T('error','--error')],[['box','18, r 2'],['hit','48']]),
+ chips:S('Chip','chip.dart','Assist, filter, input, suggestion. Filter "on" uses the secondary container and a check.',[P('label','String'),P('variant','assist|filter|input|suggestion','assist'),P('selected','bool','false'),P('onDeleted','VoidCallback?','','input only')],[T('border','--outline'),T('label','--on-surface-variant'),T('selected fill','--secondary-container'),T('selected label','--on-secondary-container'),T('assist icon','--primary')],[['height','32'],['radius','--r-sm'],['padding','h 16']]),
+ radio:S('Radio','radio.dart','One choice from a short list.',[P('value','T'),P('groupValue','T'),P('onChanged','ValueChanged?')],[T('selected','--primary'),T('unselected','--on-surface-variant')],[['size','20'],['dot','10'],['hit','48']]),
+ switch:S('Switch','switch.dart','Immediate on/off setting.',[P('value','bool'),P('onChanged','ValueChanged?')],[T('on track','--primary'),T('on thumb','--on-primary'),T('off track','--surface-container-highest'),T('off border/thumb','--outline')],[['track','52 × 32'],['thumb','off 16, on 24']]),
+ slider:S('Slider','slider.dart','Continuous or discrete (ticks + value label), single or range.',[P('value','double | RangeValues'),P('min','double'),P('max','double'),P('divisions','int?')],[T('active','--primary'),T('inactive','--secondary-container'),T('value label','--inverse-surface')],[['track','4 (active 8)'],['thumb','4 × 24'],['width','fill']]),
+ datepicker:S('DatePicker','date_picker.dart','Docked calendar with month navigation; today outlined, selected filled.',[P('initialDate','DateTime'),P('firstDate','DateTime'),P('lastDate','DateTime')],[T('fill','--surface-container-high'),T('selected','--primary'),T('selected text','--on-primary'),T('today ring','--primary')],[['width','328'],['day','40'],['radius','--r-xl']]),
+ timepicker:S('TimePicker','time_picker.dart','Input mode, 24-hour.',[P('initialTime','TimeOfDay')],[T('fill','--surface-container-high'),T('active field','--primary-container'),T('active text','--on-primary-container'),T('field','--surface-container-highest')],[['field','96 × 80'],['digits','display-m 45']]),
+ textfield:S('TextField','text_field.dart','Filled and outlined; empty / focused / filled / error / disabled. Visible label always; helper text gives the format; error text says how to fix.',[P('label','String'),P('helper','String?'),P('error','String?'),P('leading','IconData?'),P('trailing','IconData?'),P('variant','filled|outlined','filled')],[T('filled fill','--surface-container-highest'),T('border','--outline'),T('focus','--primary'),T('error','--error'),T('label','--on-surface-variant'),T('text','--on-surface')],[['height','56'],['radius','4 (filled top only)'],['focus border','2']]),
+ prayerrow:S('PrayerRow','prayer_row.dart','Today row: sky strip (prayer colour when prayed on time, idle otherwise), name (500 when current), start time, tick button (aria-pressed).',[P('prayer','Prayer'),P('time','String','—'),P('done','bool'),P('current','bool','false'),P('onToggle','VoidCallback')],[T('strip (done)','--sky-fajr'),T('strip (idle)','--sky-idle'),T('tick on','--primary'),T('tick check','--on-primary'),T('time','--on-surface-variant'),T('divider','--outline-variant')],[['height','--row-h 56'],['strip','4'],['tick','28 in 48 hit']]),
+ qadatile:S('QadaTile','qada_tile.dart','Owed count per prayer in a 2-column hairline grid. Tap = make up one (newest owed); long-press = undo last.',[P('prayer','Prayer'),P('count','int'),P('onMakeUp','VoidCallback'),P('onUndo','VoidCallback')],[T('text','--on-surface'),T('grid lines','--outline-variant'),T('panel','--surface-container-lowest')],[['height','48'],['padding','h 16'],['count','500, tabular']]),
+ daycell:S('HistoryCell','history_cell.dart','By days: one cell per day with colour + shape cue (all owed = outline, menstruation = dot, today = dashed). By prayer: one box per prayer.',[P('state','ontime|madeup|some|none|menstrual|today|empty'),P('date','DateTime'),P('onTap','VoidCallback')],[T('all on time','--day-ontime'),T('made up','--day-madeup'),T('some owed','--day-some'),T('all owed','--day-none'),T('menstruation','--day-menstrual'),T('empty','--day-empty')],[['day cell','28, r 4'],['prayer box','16, r 3']]),
+};
+
+/* ===== Copy as prompt ===== */
+const LANGS=['Flutter (Dart)','Jetpack Compose (Kotlin)','SwiftUI','React Native','React (TypeScript + CSS)','HTML + CSS'];
+let promptLang=LANGS[0];
+langSel.innerHTML=LANGS.map(l=>`<option>${l}</option>`).join('');
+langSel.onchange=()=>promptLang=langSel.value;
+const varGroups={'Color roles':COLORS.map(c=>'--'+c).concat(['--background','--on-background','--surface-variant','--scrim','--shadow']),'State layers':['--state-hover','--state-focus','--state-pressed','--state-dragged'],'Spacing':['--sp-4','--sp-8','--sp-12','--sp-16','--sp-24','--sp-32','--sp-48','--sp-64','--gap-related','--gap-section','--gap-major','--layout-gutter','--target-min','--row-h'],'Shape':['--r-none','--r-xs','--r-sm','--r-md','--r-lg','--r-xl','--r-full'],'Elevation':['--elev-0','--elev-1','--elev-2','--elev-3','--elev-4','--elev-5','--edge','--focus-ring'],'Type':['--font-body','--font-display'],'Motion':['--ease-standard','--ease-emphasized','--ease-decelerate','--ease-accelerate','--dur-short','--dur-medium','--dur-long'],'Icons':['--icon-size','--icon-inline','--icon-large','--icon-stroke']};
+function tokenLines(){const out=[];for(const[g,names]of Object.entries(varGroups)){const rows=names.map(n=>{const v=cssv(n);return v?`- ${n} = ${v}`:null}).filter(Boolean);if(rows.length)out.push(`### ${g}`,...rows,'');}return out;}
+function foundationsBody(){const theme=document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';const L=[`## Foundations (values below are the ${theme} theme; the other theme overrides the same names — see styles.css)`,`Define every token as a named constant in ONE theme file, idiomatic to ${promptLang} (Flutter: ColorScheme + ThemeExtension for sky/day colours, TextTheme, constants for spacing/shape/motion). Components reference tokens by name.`,'',...tokenLines(),'### Type scale (Golos Text; weights 400/500/600; nothing below 12px)'];TYPE.forEach(([n,m])=>L.push(`- ${n}: ${m}`));L.push('','### Rules','- Every fill keeps its on-* partner (WCAG ≥ 4.5:1 for text).','- One interaction colour (primary). Sky colours are state marks only, never text or fills behind text.','- Border before shadow; light shadow alpha < .08; dark uses tonal surfaces + --edge.','- Light and dark themes switch by token only; follow the system setting.');return L.join('\n');}
+function buildPrompt(key){const s=SPECS[key];const L=[`# Add or update the \`${s.name}\` component — ${promptLang}`,'','If a component with this role already exists, change it in place to match this spec (the spec wins) and list breaking changes; otherwise create it at '+s.file+'.','',`## What it is`,s.desc,'',`## Props`];s.props.forEach(p=>L.push(`- \`${p.n}\`: ${p.t}${p.def?` (default ${p.def})`:''}${p.d?` — ${p.d}`:''}`));L.push('',`## Tokens (from the shared theme; never inline)`);s.tokens.forEach(t=>L.push(`- ${t.n} = ${cssv(t.n)}   // ${t.r}`));L.push('','## Metrics');s.metrics.forEach(([k,v])=>L.push(`- ${k}: ${v}`));L.push('','## Requirements','- Every variant and state above; works in light and dark.','- Semantic labels on icon-only controls; touch targets ≥ 48.','- Complete, compilable code plus a short usage example and a widget test.');return L.join('\n');}
+function fullSystemPrompt(){const keys=Object.keys(SPECS);const L=[`# Install or update the Prayer Tracker design system — ${promptLang}`,'','Create it if missing; otherwise update in place to match (this spec wins).','','## Build order','1. Token layer below, as one shared theme file (light + dark).','2. Components; each imports the shared tokens — never redefine values.','3. One barrel/index and a check that no component uses a raw colour or size.','','---','',foundationsBody(),'','---','',`## Components (${keys.length})`];keys.forEach(k=>{const s=SPECS[k];L.push('',`### ${s.name} — ${s.file}`,s.desc,`- props: ${s.props.map(p=>p.n+': '+p.t).join(', ')}`,`- tokens: ${s.tokens.map(t=>t.n).join(', ')}`,`- metrics: ${s.metrics.map(m=>m[0]+' '+m[1]).join(', ')}`);});return L.join('\n');}
+function copyText(t){try{navigator.clipboard.writeText(t)}catch(e){}}
+function toast(m){copied.textContent=m;copied.classList.add('show');setTimeout(()=>copied.classList.remove('show'),1400);}
+function copyPrompt(k){copyText(buildPrompt(k));toast(`Copied ${SPECS[k].name} prompt for ${promptLang}`);}
+function copyFullSystem(){copyText(fullSystemPrompt());toast(`Copied design system prompt (${Object.keys(SPECS).length} components)`);}
+document.querySelectorAll('main section[id]').forEach(sec=>{const k=sec.id;if(!SPECS[k])return;const h=sec.querySelector('h2.sec');const b=document.createElement('button');b.className='sec-prompt';b.type='button';b.textContent='Copy as prompt';b.onclick=()=>copyPrompt(k);h.appendChild(b);});
+
+/* ===== Dev Mode + Inspector ===== */
+function toggleDev(){const on=document.body.classList.toggle('dev');devToggle.classList.toggle('on',on);devToggle.textContent=on?'Dev Mode on':'Dev Mode';if(!on)closeInspector();}
+function closeInspector(){document.body.classList.remove('inspecting');document.querySelectorAll('.insp-sel').forEach(e=>e.classList.remove('insp-sel'));}
+document.addEventListener('click',e=>{if(e.target.closest('#inspector,#topctl'))return;if(!document.body.classList.contains('dev'))return;const el=e.target.closest('[data-insp]');if(el&&SPECS[el.dataset.insp]){e.preventDefault();selectComp(el,el.dataset.insp);}});
+function selectComp(el,key){document.querySelectorAll('.insp-sel').forEach(x=>x.classList.remove('insp-sel'));el.classList.add('insp-sel');document.body.classList.add('inspecting');const s=SPECS[key];
+ const props=s.props.map(p=>`<div class="prop"><span class="pn">${p.n}</span> <span class="pt">${p.t}</span>${p.def?` <span class="pdef">= ${p.def}</span>`:''}</div>`).join('');
+ const toks=s.tokens.map(t=>{const v=cssv(t.n);const isColor=/^#|^rgb/.test(v);return `<div class="tok" onclick="copyVal('${t.n}')"><div class="tsw" style="background:${isColor?v:'var(--surface-container)'}"></div><div><div class="tn">${t.n}</div><div class="tr">${t.r}</div></div><div class="tv">${v.length>18?v.slice(0,18)+'…':v}</div></div>`}).join('');
+ const mets=s.metrics.map(([k,v])=>`<div class="metric"><span>${k}</span><span>${v}</span></div>`).join('');
+ inspectorBody.innerHTML=`<div class="nm">${s.name}</div><div class="file">${s.file}</div><div class="desc">${s.desc}</div><h4>Properties</h4>${props}<h4>Design tokens (click to copy)</h4>${toks}<h4>Metrics</h4>${mets}<button class="copyprompt" type="button" onclick="copyPrompt('${key}')">Copy as prompt</button>`;}
+function copyVal(n){copyText(`var(${n})`);toast('Copied '+n);}
+</script>
+</body>
+</html>
