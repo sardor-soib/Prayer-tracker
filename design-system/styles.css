@@ -38,7 +38,7 @@
   --day-madeup:#00E676;  /* green all done, some qada */
   --day-some:#FFEA00;    /* yellow some owed */
   --day-none:#FF1744;    /* red   all owed */
-  --day-menstrual:#9AA4B2;/* grey */
+  --day-menstrual:#5F6B7A;/* grey */
   --day-empty:#DAE3DF;
 
   /* ---- State layers (M3 opacities over the content colour) ---- */
@@ -329,20 +329,19 @@ body{background:var(--background);color:var(--on-background);font-family:var(--f
 /* History day cell (By days) — colour + shape cue (NFR-006) */
 .daycell{width:28px;height:28px;border-radius:var(--r-xs);background:var(--day-empty);display:inline-flex;align-items:center;justify-content:center;color:var(--surface-container-lowest)}
 .daycell.ontime{background:var(--day-ontime)}.daycell.madeup{background:var(--day-madeup)}.daycell.some{background:var(--day-some)}
-.daycell.none{background:var(--day-none);box-shadow:inset 0 0 0 3px var(--day-none),inset 0 0 0 5px var(--surface-container-lowest)}
-.daycell.menstrual{background:var(--day-menstrual)}.daycell.menstrual::after{content:"";width:6px;height:6px;border-radius:var(--r-full);background:var(--surface-container-lowest)}
+.daycell.none{background:var(--day-none)}
+.daycell.menstrual{background:var(--day-menstrual)}
 .daycell.today{background:transparent;border:1px dashed var(--outline)}
 .daycell.empty{background:var(--day-empty)}
 /* Activity grid (History · By days, GitHub style): columns = weeks, rows = Mon..Sun.
-   Empty cells are outlined; a closed day fills with its colour. Scrolls sideways to earlier weeks. */
-.activity{display:grid;grid-template-columns:20px 1fr;column-gap:var(--sp-4);row-gap:var(--sp-4)}
+   Empty cells are soft grey; a closed day fills with its colour. Scrolls sideways to earlier weeks.
+   By days: one cell per day (overall). By prayer: the same grid for one chosen prayer. */
+.activity{display:grid;row-gap:var(--sp-4)}
 .activity .months,.activity .cells{display:grid;grid-auto-flow:column;grid-auto-columns:16px;column-gap:4px}
 .activity .months span{font:400 12px/16px var(--font-body);color:var(--on-surface-variant);white-space:nowrap;overflow:visible}
-.activity .wd{display:grid;grid-template-rows:repeat(7,16px);row-gap:4px;font:400 12px/16px var(--font-body);color:var(--on-surface-variant)}
 .activity .cells{grid-template-rows:repeat(7,16px);row-gap:4px}
 .activity .daycell{width:16px;height:16px;border-radius:2px}
-.activity .daycell.none{box-shadow:inset 0 0 0 1.5px var(--day-none),inset 0 0 0 3px var(--surface-container-lowest)}
-.activity .daycell.menstrual::after{width:4px;height:4px}
+
 .boxcell{width:16px;height:16px;border-radius:3px;border:1.5px solid var(--outline);display:inline-block}
 .boxcell.ada{background:var(--day-ontime);border-color:var(--day-ontime)}.boxcell.qada{background:var(--day-madeup);border-color:var(--day-madeup)}
-.boxcell.menstrual{background:var(--day-menstrual);border-color:var(--day-menstrual)}
+.boxcell.menstrual{background:var(--day-menstrual);border-color:var(--day-menstrual)}.boxcell.owed{background:var(--day-none);border-color:var(--day-none)}

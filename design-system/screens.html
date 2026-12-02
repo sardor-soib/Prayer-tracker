@@ -92,16 +92,17 @@ body{padding:24px 16px 80px;display:flex;flex-direction:column;align-items:cente
     <section class="panel">
       <div style="display:flex;align-items:center;padding:var(--sp-8) var(--sp-4) 0 var(--sp-16)"><span class="t-title-m" style="flex:1">Sep – Dec 2026</span><button class="iconbtn" aria-label="Previous month"><svg class="ico"><use href="#i-chevron-left"/></svg></button><button class="iconbtn" aria-label="Next month"><svg class="ico"><use href="#i-chevron-right"/></svg></button></div>
       <div class="activity" style="padding:var(--sp-12) var(--sp-16)">
-        <span></span><div class="months" id="months"></div>
-        <div class="wd"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span></div>
+        <div class="months" id="months"></div>
         <div class="cells" id="cells" role="img" aria-label="Days from August to December, coloured by prayer state"></div>
       </div>
       <div class="legend"><span><i class="daycell ontime"></i>All on time</span><span><i class="daycell madeup"></i>Made up</span><span><i class="daycell some"></i>Some owed</span><span><i class="daycell none"></i>All owed</span><span><i class="daycell menstrual"></i>Menstruation</span><span><i class="daycell empty"></i>Not yet</span></div>
     </section>
-    <section class="panel graph" aria-label="Qada over time">
-      <div class="gh"><span class="t-title-s">Qada left</span><span class="t-body-m muted num">41 · −14 this month</span></div>
-      <svg viewBox="0 0 300 96" role="img" aria-label="Qada left fell from 55 to 41 this month"><line x1="0" y1="88" x2="300" y2="88" stroke="var(--outline-variant)"/><polyline fill="none" stroke="var(--primary)" stroke-width="2" points="0,14 40,18 80,24 110,22 150,36 190,44 230,52 270,60 300,66"/><circle cx="300" cy="66" r="3.5" fill="var(--primary)"/></svg>
-    </section>
+    <div class="panel" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;padding:var(--sp-12) 0">
+      <div><div class="t-title-l num">49</div><div class="t-body-s muted">All on time</div></div>
+      <div style="border-left:1px solid var(--outline-variant)"><div class="t-title-l num">10</div><div class="t-body-s muted">Made up</div></div>
+      <div style="border-left:1px solid var(--outline-variant)"><div class="t-title-l num">11</div><div class="t-body-s muted">Some owed</div></div>
+      <div style="border-left:1px solid var(--outline-variant)"><div class="t-title-l num">5</div><div class="t-body-s muted">All owed</div></div>
+    </div>
   </div>
   <nav class="navbar" aria-label="Main"><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-today"/></svg></span>Today</a><a class="ni on" href="#" aria-current="page"><span class="pill"><svg class="ico"><use href="#i-history"/></svg></span>History</a><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</a></nav>
 </div></div>
@@ -111,15 +112,20 @@ body{padding:24px 16px 80px;display:flex;flex-direction:column;align-items:cente
   <div class="topbar"><span class="ttl">History</span><button class="iconbtn" aria-label="Export or import"><svg class="ico"><use href="#i-more-v"/></svg></button></div>
   <div class="body">
     <div class="segmented" role="radiogroup" aria-label="History view" style="width:100%"><button class="seg" role="radio" aria-checked="false" style="flex:1">By days</button><button class="seg on" role="radio" aria-checked="true" style="flex:1"><svg class="ico"><use href="#i-check"/></svg>By prayer</button></div>
+    <div class="tabs primary scroll" role="tablist" aria-label="Prayer" style="background:none;margin:0 calc(-1 * var(--layout-gutter))"><button class="tab on" role="tab" aria-selected="true">Fajr</button><button class="tab" role="tab">Dhuhr</button><button class="tab" role="tab">Asr</button><button class="tab" role="tab">Maghrib</button><button class="tab" role="tab">Isha</button><button class="tab" role="tab">Witr</button><button class="tab" role="tab">Tahajjud</button></div>
     <section class="panel">
-      <div style="display:flex;align-items:center;padding:var(--sp-8) var(--sp-4) 0 var(--sp-16)"><span class="t-title-m" style="flex:1">Last 14 days</span><button class="iconbtn" aria-label="Earlier"><svg class="ico"><use href="#i-chevron-left"/></svg></button><button class="iconbtn" aria-label="Later" disabled><svg class="ico"><use href="#i-chevron-right"/></svg></button></div>
-      <div class="bp" id="bp"></div>
-      <div class="legend"><span><i class="boxcell ada"></i>On time</span><span><i class="boxcell qada"></i>Made up</span><span><i class="boxcell"></i>Owed</span><span><i class="boxcell menstrual"></i>Menstruation</span></div>
+      <div style="display:flex;align-items:center;padding:var(--sp-8) var(--sp-4) 0 var(--sp-16)"><span class="t-title-m" style="flex:1">Fajr · Sep – Dec 2026</span><button class="iconbtn" aria-label="Earlier"><svg class="ico"><use href="#i-chevron-left"/></svg></button><button class="iconbtn" aria-label="Later"><svg class="ico"><use href="#i-chevron-right"/></svg></button></div>
+      <div class="activity" style="padding:var(--sp-12) var(--sp-16)">
+        <div class="months" id="months2"></div>
+        <div class="cells" id="cells2" role="img" aria-label="Fajr from September to December, coloured by state"></div>
+      </div>
+      <div class="legend"><span><i class="daycell ontime"></i>On time</span><span><i class="daycell madeup"></i>Made up</span><span><i class="daycell none"></i>Owed</span><span><i class="daycell menstrual"></i>Menstruation</span><span><i class="daycell empty"></i>Not yet</span></div>
     </section>
-    <section class="panel graph" aria-label="Fajr qada over time">
-      <div class="gh"><div class="tabs primary scroll" role="tablist" style="background:none;border:0;margin:-8px 0 0 -16px"><button class="tab on" role="tab" aria-selected="true">Fajr</button><button class="tab" role="tab">Dhuhr</button><button class="tab" role="tab">Asr</button><button class="tab" role="tab">…</button></div><span class="t-body-m muted num">12</span></div>
-      <svg viewBox="0 0 300 96" role="img" aria-label="Fajr qada left fell from 19 to 12"><line x1="0" y1="88" x2="300" y2="88" stroke="var(--outline-variant)"/><polyline fill="none" stroke="var(--primary)" stroke-width="2" points="0,20 50,26 100,30 150,44 200,50 250,58 300,62"/><circle cx="300" cy="62" r="3.5" fill="var(--primary)"/></svg>
-    </section>
+    <div class="panel" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:var(--sp-12) 0">
+      <div><div class="t-title-l num">71</div><div class="t-body-s muted">On time</div></div>
+      <div style="border-left:1px solid var(--outline-variant)"><div class="t-title-l num">6</div><div class="t-body-s muted">Made up</div></div>
+      <div style="border-left:1px solid var(--outline-variant)"><div class="t-title-l num">12</div><div class="t-body-s muted">Owed</div></div>
+    </div>
   </div>
   <nav class="navbar" aria-label="Main"><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-today"/></svg></span>Today</a><a class="ni on" href="#" aria-current="page"><span class="pill"><svg class="ico"><use href="#i-history"/></svg></span>History</a><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</a></nav>
 </div></div>
@@ -206,12 +212,12 @@ body{padding:24px 16px 80px;display:flex;flex-direction:column;align-items:cente
 // History sample data (illustrative): December 2026 starts on Tuesday.
 const st=['ontime','ontime','madeup','some','ontime','ontime','none','ontime','madeup','ontime','some','ontime','ontime','ontime','menstrual','menstrual','menstrual','menstrual','menstrual','ontime','madeup','ontime','ontime','ontime','ontime','ontime','ontime','ontime','ontime','ontime','ontime'];
 const label={ontime:'all on time',madeup:'made up',some:'some owed',none:'all owed',menstrual:'menstruation',today:'today',empty:'not yet'};
-// 14 weeks, Mon 7 Sep .. Sun 13 Dec 2026; today = Wed 2 Dec; app started Mon 14 Sep (earlier = empty).
+// 15 weeks, Mon 7 Sep .. Sun 20 Dec 2026; today = Wed 2 Dec; app started Mon 14 Sep (earlier = empty).
 const start=new Date(2026,8,7), today=new Date(2026,11,2), first=new Date(2026,8,14);
 const mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const pick=i=>{const r=(i*37+11)%29; if(i>=66&&i<=70)return 'menstrual'; return r<20?'ontime':r<24?'madeup':r<27?'some':'none';};
 let cellsH='',monthsH='';
-for(let w=0;w<14;w++){
+for(let w=0;w<15;w++){
   const d0=new Date(start);d0.setDate(start.getDate()+w*7);
   monthsH+=`<span>${(w===0||d0.getDate()<=7)?mon[d0.getMonth()]:''}</span>`;
   for(let k=0;k<7;k++){const d=new Date(d0);d.setDate(d0.getDate()+k);const i=w*7+k;
@@ -219,11 +225,10 @@ for(let w=0;w<14;w++){
     cellsH+=`<span class="daycell ${s}"></span>`;}
 }
 months.innerHTML=monthsH; cells.innerHTML=cellsH;
-const P=['Fajr','Dhuhr','Asr','Maghrib','Isha','Witr','Tahajjud'];
-const pat=(r,c)=>{if(c>=6&&c<=8&&r<6)return 'menstrual';if(r===6)return (c%3===0)?'ada':'';const k=(r*7+c*3)%11;return k===0?'':k===1?'qada':'ada';};
-let g='<span></span>'+Array.from({length:14},(_,i)=>`<span class="hd">${(i%2===0)?(i+17):''}</span>`).join('');
-P.forEach((p,r)=>{g+=`<span class="nm">${p}</span>`+Array.from({length:14},(_,c)=>{const s=pat(r,c);return `<span class="boxcell ${s}" role="img" aria-label="${p}, day ${c+17}: ${s||'owed'}"></span>`}).join('');});
-bp.innerHTML=g;
+let c2='';const pick2=i=>{const r=(i*23+5)%31; if(i>=66&&i<=70)return 'menstrual'; return r<23?'ontime':r<25?'madeup':'none';};
+for(let w=0;w<15;w++){for(let k=0;k<7;k++){const d=new Date(start);d.setDate(start.getDate()+w*7+k);const i=w*7+k;
+  const s=d<first?'empty':(+d===+today?'today':(d>today?'empty':pick2(i)));c2+=`<span class="daycell ${s}"></span>`;}}
+months2.innerHTML=monthsH; cells2.innerHTML=c2;
 </script>
 </body>
 </html>
