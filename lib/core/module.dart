@@ -5,9 +5,6 @@ import 'settings.dart';
 abstract class TrackerModule {
   String get id;
 
-  /// SQL run once, in order, after the core tables exist.
-  List<String> get migrations;
-
   /// Items shown, in order, given current settings.
   List<String> items(Settings s);
 

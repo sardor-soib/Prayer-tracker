@@ -18,8 +18,8 @@ class PrayerModule implements TrackerModule {
   @override
   String get id => 'prayer';
 
-  @override
-  List<String> get migrations => const [];
+  // The `times` DDL arrives with TimesRepo (CS-008): part of v1 if it lands before release, else a kDbUpgrades step.
+  static const List<String> migrationSql = [];
 
   @override
   List<String> items(Settings s) =>
@@ -36,10 +36,8 @@ class PrayerModule implements TrackerModule {
     final menstrual = await repo.isMenstrual(date);
     for (final item in qadaItems(s)) {
       final st = await repo.get(id, item, date);
-      if (menstrual) {
-        await repo.set(id, item, date, BoxState.menstrual);
-      } else if (st == null || st == BoxState.open) {
-        await repo.set(id, item, date, BoxState.owed);
+      if (st == null || st == BoxState.open || (menstrual && st == BoxState.owed)) {
+        await repo.set(id, item, date, menstrual ? BoxState.menstrual : BoxState.owed);
       }
     }
   }
@@ -54,4 +52,9 @@ class PrayerModule implements TrackerModule {
       on
           ? BoxState.ada
           : (isClosed(date) && qadaItems(settings).contains(item) ? BoxState.owed : BoxState.open));
+
+  /// Mark or unmark a menstrual day (ADR-018 B): missing/open/owed obligatory boxes become menstrual,
+  /// ada/qada are kept; unmark turns only menstrual boxes back to owed (closed day) or open.
+  Future<void> setMenstrual(String date, bool on) => repo.setMenstrual(date, on,
+      module: id, items: qadaItems(settings), restore: isClosed(date) ? BoxState.owed : BoxState.open);
 }

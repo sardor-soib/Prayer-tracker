@@ -59,9 +59,29 @@ class BoxRepo {
       .map(Box.fromRow)
       .toList();
 
-  Future<void> setMenstrual(String date, bool on) => on
-      ? db.insert('day', {'date': date, 'menstrual': 1}, conflictAlgorithm: ConflictAlgorithm.replace)
-      : db.delete('day', where: 'date=?', whereArgs: [date]);
+  /// Flags or unflags [date]. With [items], also moves those [module] boxes in the same transaction
+  /// (ADR-018 B): on -> missing/open/owed become menstrual (ada/qada kept); off -> menstrual become [restore].
+  Future<void> setMenstrual(String date, bool on,
+          {String module = '', Iterable<String> items = const [], BoxState restore = BoxState.open}) =>
+      db.transaction((tx) async {
+        if (on) {
+          await tx.insert('day', {'date': date, 'menstrual': 1}, conflictAlgorithm: ConflictAlgorithm.replace);
+        } else {
+          await tx.delete('day', where: 'date=?', whereArgs: [date]);
+        }
+        for (final item in items) {
+          final where = 'module=? AND item=? AND date=? AND state ';
+          final args = [module, item, date];
+          if (on) {
+            await tx.insert('box', Box(module, item, date, BoxState.menstrual).toRow(),
+                conflictAlgorithm: ConflictAlgorithm.ignore);
+            await tx.update('box', {'state': BoxState.menstrual.name},
+                where: "$where IN ('open','owed')", whereArgs: args);
+          } else {
+            await tx.update('box', {'state': restore.name}, where: "$where='menstrual'", whereArgs: args);
+          }
+        }
+      });
 
   Future<bool> isMenstrual(String date) async =>
       (await db.query('day', where: 'date=? AND menstrual=1', whereArgs: [date])).isNotEmpty;

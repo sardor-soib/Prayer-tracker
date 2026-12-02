@@ -94,6 +94,115 @@ void main() {
       expect(await repo.get('prayer', 'tahajjud', '2026-12-01'), BoxState.open);
     });
 
+    Future<int> owed() async => (await repo.owedCounts('prayer', allPrayers)).values.fold<int>(0, (a, b) => a + b);
+    Future<BoxState?> st(String item, [String d = '2026-12-01']) => repo.get('prayer', item, d);
+    Future<Map<String, BoxState?>> all([String d = '2026-12-01']) async => {for (final p in allPrayers) p: await st(p, d)};
+    const rest = ['dhuhr', 'maghrib', 'isha', 'witr'];
+
+    // Closed 2026-12-01 with fajr=ada, asr=qada, the other four owed.
+    Future<void> closedDay() async {
+      await repo.set('prayer', 'fajr', '2026-12-01', BoxState.ada);
+      await repo.set('prayer', 'asr', '2026-12-01', BoxState.qada);
+      await m.closeDay('2026-12-01', repo, s);
+      await s.setLastChecked('prayer', '2026-12-01');
+    }
+
+    // Unchecked 2026-12-02 with fajr=ada, dhuhr=open, marked menstrual.
+    Future<void> markedOpenDay() async {
+      await repo.set('prayer', 'fajr', '2026-12-02', BoxState.ada);
+      await repo.set('prayer', 'dhuhr', '2026-12-02', BoxState.open);
+      await m.setMenstrual('2026-12-02', true);
+    }
+
+    // US-028 AC-4 / FR-007.3: closeDay on a menstrual day keeps ada and qada, is idempotent (ADR-006).
+    test('AC-4 closeDay on a menstrual day keeps ada and qada', () async {
+      await repo.set('prayer', 'fajr', '2026-12-01', BoxState.ada);
+      await repo.set('prayer', 'asr', '2026-12-01', BoxState.qada);
+      await repo.set('prayer', 'dhuhr', '2026-12-01', BoxState.owed);
+      await repo.set('prayer', 'maghrib', '2026-12-01', BoxState.open);
+      await repo.setMenstrual('2026-12-01', true);
+      await m.closeDay('2026-12-01', repo, s);
+      expect(await st('fajr'), BoxState.ada);
+      expect(await st('asr'), BoxState.qada);
+      for (final p in ['dhuhr', 'maghrib', 'isha', 'witr']) {
+        expect(await st(p), BoxState.menstrual, reason: p);
+      }
+      expect(await st('tahajjud'), isNull);
+      expect(await owed(), 0);
+      final before = await all();
+      await m.closeDay('2026-12-01', repo, s);
+      expect(await all(), before);
+    });
+
+    // US-028 AC-5 / FR-007.4: marking a closed day turns owed into menstrual at once; ada/qada kept.
+    test('AC-5 marking a closed day turns owed into menstrual at once', () async {
+      await closedDay();
+      expect(await owed(), 4);
+      await m.setMenstrual('2026-12-01', true);
+      expect(await owed(), 0);
+      for (final p in rest) {
+        expect(await st(p), BoxState.menstrual, reason: p);
+      }
+      expect(await st('fajr'), BoxState.ada);
+      expect(await st('asr'), BoxState.qada);
+      expect(await repo.isMenstrual('2026-12-01'), isTrue);
+      final before = await all();
+      await m.setMenstrual('2026-12-01', true);
+      expect(await all(), before);
+    });
+
+    // US-028 AC-5: marking an unchecked day fills missing/open as menstrual; a later closeDay changes nothing.
+    test('AC-5 marking an unchecked day', () async {
+      await markedOpenDay();
+      expect(await st('fajr', '2026-12-02'), BoxState.ada);
+      for (final p in ['dhuhr', 'asr', 'maghrib', 'isha', 'witr']) {
+        expect(await st(p, '2026-12-02'), BoxState.menstrual, reason: p);
+      }
+      expect(await st('tahajjud', '2026-12-02'), isNull);
+      final before = await all('2026-12-02');
+      await m.closeDay('2026-12-02', repo, s);
+      expect(await all('2026-12-02'), before);
+      expect(await owed(), 0);
+    });
+
+    // US-028 AC-6 / FR-007.5: unmark on a closed day restores only menstrual boxes, as owed.
+    test('AC-6 unmark on a closed day restores only menstrual boxes as owed', () async {
+      await closedDay();
+      await m.setMenstrual('2026-12-01', true);
+      await m.setMenstrual('2026-12-01', false);
+      for (final p in rest) {
+        expect(await st(p), BoxState.owed, reason: p);
+      }
+      expect(await st('fajr'), BoxState.ada);
+      expect(await st('asr'), BoxState.qada);
+      expect(await owed(), 4);
+      expect(await repo.isMenstrual('2026-12-01'), isFalse);
+    });
+
+    // US-028 AC-6: unmark on an unchecked day restores open, never owed.
+    test('AC-6 unmark on an unchecked day restores open', () async {
+      await markedOpenDay();
+      await m.setMenstrual('2026-12-02', false);
+      for (final p in ['dhuhr', 'asr', 'maghrib', 'isha', 'witr']) {
+        expect(await st(p, '2026-12-02'), BoxState.open, reason: p);
+      }
+      expect(await st('fajr', '2026-12-02'), BoxState.ada);
+      expect(await owed(), 0);
+      expect(await repo.isMenstrual('2026-12-02'), isFalse);
+    });
+
+    // ADR-018 B scope: with witr off, a witr box is outside qadaItems and is left untouched.
+    test('setMenstrual with witr off leaves witr untouched', () async {
+      await s.setWitr(false);
+      await repo.set('prayer', 'witr', '2026-12-01', BoxState.owed);
+      await s.setLastChecked('prayer', '2026-12-01');
+      await m.setMenstrual('2026-12-01', true);
+      expect(await st('witr'), BoxState.owed);
+      for (final p in fardPrayers) {
+        expect(await st(p), BoxState.menstrual, reason: p);
+      }
+    });
+
     test('prayerDay uses times of the calendar date', () async {
       final mt = PrayerModule(repo, s, (d) async => times(d));
       expect(await mt.prayerDay(DateTime(2026, 12, 2, 0, 30)), '2026-12-01');

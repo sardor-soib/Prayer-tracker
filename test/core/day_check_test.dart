@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prayer_tracker/core/box.dart';
 import 'package:prayer_tracker/core/box_repo.dart';
 import 'package:prayer_tracker/core/day_check.dart';
 import 'package:prayer_tracker/core/settings.dart';
@@ -43,5 +44,23 @@ void main() {
     expect(await totalOwed(), 0);
     await runDayCheck(DateTime(2026, 12, 2, 10), [m], repo, s);
     expect(await totalOwed(), 6);
+  });
+
+  // US-028 AC-5 / FR-007.3 / NFR-002 AC-3: a day marked before rollover keeps ada, owes nothing, closes once.
+  test('marked-then-rolled-over day keeps ada and owes nothing', () async {
+    await s.setLastChecked('prayer', '2026-11-30');
+    await m.setAda('fajr', '2026-12-01', true);
+    await m.setMenstrual('2026-12-01', true);
+    await runDayCheck(DateTime(2026, 12, 2, 12), [m], repo, s);
+    expect(await repo.get('prayer', 'fajr', '2026-12-01'), BoxState.ada);
+    for (final p in ['dhuhr', 'asr', 'maghrib', 'isha', 'witr']) {
+      expect(await repo.get('prayer', p, '2026-12-01'), BoxState.menstrual, reason: p);
+    }
+    expect(await totalOwed(), 0);
+    final before = await repo.range('prayer', '2026-12-01', '2026-12-01');
+    await runDayCheck(DateTime(2026, 12, 2, 12), [m], repo, s);
+    final after = await repo.range('prayer', '2026-12-01', '2026-12-01');
+    expect(after.toSet(), before.toSet());
+    expect(await totalOwed(), 0);
   });
 }

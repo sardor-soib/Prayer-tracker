@@ -10,7 +10,7 @@ Status: plan tasks 1-3 are done (core + prayer module logic); tasks 4-10 are pen
 Flutter is not on PATH by default: `export PATH=$PATH:~/flutter/bin`
 
 ```
-flutter test                                   # full suite (23 passing)
+flutter test                                   # full suite
 flutter test test/core/box_repo_test.dart      # one file
 flutter test test/core/box_repo_test.dart --plain-name "substring of test name"   # one test
 flutter analyze                                # must report no issues
@@ -23,15 +23,15 @@ Project rule: before any APK build, `flutter analyze` must be clean AND the full
 ## Architecture
 `lib/core` is module-agnostic. `lib/modules/<name>` holds one tracker each. `lib/modules.dart` `buildModules()` is the registry, in display order.
 
-- `core/module.dart`: `TrackerModule` contract: `id`, `migrations` (SQL), `items(Settings)`, `qadaItems(Settings)`, `prayerDay(now)`, `closeDay(date, repo, settings)`.
-- `core/db.dart`: `openAppDb` creates the core tables (`box`, `qada_log`, `day`) and then runs each module's migrations. All statements are `IF NOT EXISTS` and re-run on every open, with no versioning.
+- `core/module.dart`: `TrackerModule` contract: `id`, `items(Settings)`, `qadaItems(Settings)`, `prayerDay(now)`, `closeDay(date, repo, settings)` (must be idempotent).
+- `core/db.dart`: `openAppDb({path, moduleMigrations, upgrades})` opens a versioned DB (ADR-012): version = `kDbUpgrades.length + 1`; `onCreate` runs core tables (`box`, `qada_log`, `day`), then each module's static SQL (`moduleMigrations` in `lib/modules.dart`, e.g. `PrayerModule.migrationSql`), then all upgrade steps; `onUpgrade` runs only missing steps; downgrade throws. A schema change = append a step to `kDbUpgrades`, never edit old steps.
 - `core/box.dart`: `Box(module, item, date, state, generated)` with `BoxState {ada, qada, owed, menstrual, open}`. The primary key is (module, item, date).
 - `core/box_repo.dart`: `BoxRepo` is the only reader/writer of history. It provides `set/get/owedCounts/fillLatestOwed/undoLastFill/range/setMenstrual/isMenstrual/menstrualDates/replaceGenerated/replaceAll`.
 - `core/day_check.dart`: `runDayCheck` closes each finished day exactly once per module. It walks from `Settings.lastChecked(module)` (or `firstDay`) up to, but not including, the module's current day, calling `closeDay` and then advancing `lastChecked`. It is safe to call on every app open.
 - `core/settings.dart`: `Settings` is a `ChangeNotifier` over `SharedPreferences`. It also holds the per-module `lastChecked.<id>` and `firstDay` markers.
 - `core/dates.dart`: `ymd/parseYmd/addDays`. `parseYmd` returns noon to avoid DST edges.
 - `modules/prayer/prayer_rules.dart`: `allPrayers` (fajr, dhuhr, asr, maghrib, isha, witr, tahajjud), `fardPrayers`, `DayTimes`, and `prayerDayOf`. The prayer day runs Fajr to Fajr: before Fajr it is still yesterday, and without times the boundary is midnight.
-- `modules/prayer/prayer_module.dart`: `PrayerModule(repo, settings, timesFor)`. Its `closeDay` marks unticked fard (and witr, if enabled) as `owed`, or as `menstrual` on flagged days. `setAda` ticks and unticks, and unticking on a closed day makes the box `owed`.
+- `modules/prayer/prayer_module.dart`: `PrayerModule(repo, settings, timesFor)`. Its `closeDay` marks unticked fard (and witr, if enabled) as `owed`; on flagged days missing/open/owed become `menstrual` while `ada`/`qada` are kept (ADR-018). `setMenstrual(date,on)` applies the same rule immediately; unmark restores only `menstrual` boxes. `setAda` ticks and unticks, and unticking on a closed day makes the box `owed`.
 
 Flow: UI -> `PrayerModule`/`BoxRepo` -> sqflite. Day rollover happens only through `runDayCheck`.
 
