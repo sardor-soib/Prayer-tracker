@@ -46,6 +46,7 @@ body{padding:24px 16px 80px;display:flex;flex-direction:column;align-items:cente
 .sgh{font:500 12px/16px var(--font-body);color:var(--primary);padding:var(--sp-4) var(--sp-4) 0}
 .li .trail{font:400 14px/20px var(--font-body)}
 .field{width:100%}
+.field.outlined .lbl{background:var(--surface)}
 .note{display:flex;gap:var(--sp-12);align-items:flex-start;padding:var(--sp-12) var(--sp-16);font:400 12px/16px var(--font-body);color:var(--on-surface-variant)}
 </style>
 </head>
@@ -193,6 +194,24 @@ body{padding:24px 16px 80px;display:flex;flex-direction:column;align-items:cente
   <div class="cta"><button class="btn btn-outlined">Back</button><button class="btn btn-filled">Next</button></div>
 </div></div>
 
+<!-- 5b. Setup 3 · About you -->
+<div class="col"><span class="label">Setup 3 of 4 · About you</span><div class="device">
+  <div class="steps" aria-label="Step 3 of 4"><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div>
+  <div class="body" style="padding-top:var(--sp-24);gap:var(--sp-12)">
+    <h1 class="t-headline-s">A little about you</h1>
+    <p class="slbl">You are</p>
+    <div class="segmented" role="radiogroup" aria-label="Gender" style="width:100%"><button class="seg" role="radio" aria-checked="false" style="flex:1">Man</button><button class="seg on" role="radio" aria-checked="true" style="flex:1"><svg class="ico"><use href="#i-check"/></svg>Woman</button></div>
+    <p class="t-body-s muted" style="padding:0 var(--sp-4)">For women the app lets you mark menstruation days, so prayers on those days are not counted as owed.</p>
+    <p class="slbl" style="margin-top:var(--sp-8)">Also track</p>
+    <section class="panel">
+      <div class="li two"><div class="txt"><div class="hl">Witr</div><div class="sp">Counted as qada when missed</div></div><span class="switch on" role="switch" aria-checked="true" aria-label="Track Witr"></span></div>
+      <div class="li two"><div class="txt"><div class="hl">Tahajjud</div><div class="sp">Voluntary, never counted as qada</div></div><span class="switch" role="switch" aria-checked="false" aria-label="Track Tahajjud"></span></div>
+    </section>
+    <p class="t-body-s muted" style="padding:0 var(--sp-4)">You can change all of this later in Settings.</p>
+  </div>
+  <div class="cta"><button class="btn btn-outlined">Back</button><button class="btn btn-filled">Next</button></div>
+</div></div>
+
 <!-- 6. Setup 4 · Starting qada -->
 <div class="col"><span class="label">Setup 4 of 4 · Starting qada</span><div class="device">
   <div class="steps" aria-label="Step 4 of 4"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
@@ -207,6 +226,21 @@ body{padding:24px 16px 80px;display:flex;flex-direction:column;align-items:cente
   <div class="cta"><button class="btn btn-text">Skip, start at 0</button><button class="btn btn-filled">Finish</button></div>
 </div></div>
 
+
+<!-- 7. Setup 4 · Starting qada, by age -->
+<div class="col"><span class="label">Setup 4 of 4 · Starting qada by age</span><div class="device">
+  <div class="steps" aria-label="Step 4 of 4"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+  <div class="body" style="padding-top:var(--sp-24);gap:var(--sp-12)">
+    <h1 class="t-headline-s">Prayers you still owe</h1>
+    <div class="segmented" role="radiogroup" aria-label="How to count" style="width:100%"><button class="seg on" role="radio" aria-checked="true" style="flex:1;min-width:0">Age</button><button class="seg" role="radio" aria-checked="false" style="flex:1;min-width:0">Years</button><button class="seg" role="radio" aria-checked="false" style="flex:1;min-width:0">Days</button><button class="seg" role="radio" aria-checked="false" style="flex:1;min-width:0">Custom</button></div>
+    <div class="field outlined"><div class="box"><span class="lbl">Date of birth</span><span class="val num">12 March 1996</span><svg class="ico muted"><use href="#i-calendar"/></svg></div></div>
+    <div class="field outlined"><div class="box"><span class="lbl">Age you became adult (bulugh)</span><span class="val num">15</span></div><div class="help">Your own answer; the app does not assume one.</div></div>
+    <div class="field outlined"><div class="box"><span class="lbl">Date you started praying regularly</span><span class="val num">1 June 2019</span><svg class="ico muted"><use href="#i-calendar"/></svg></div></div>
+    <p class="slbl">You will start with 3,003 days of each prayer</p>
+    <div class="preview"><div class="qbtn"><span class="n">Fajr</span><span class="c">3,003</span></div><div class="qbtn"><span class="n">Dhuhr</span><span class="c">3,003</span></div><div class="qbtn"><span class="n">Asr</span><span class="c">3,003</span></div><div class="qbtn"><span class="n">Maghrib</span><span class="c">3,003</span></div><div class="qbtn"><span class="n">Isha</span><span class="c">3,003</span></div><div class="qbtn"><span class="n">Witr</span><span class="c">3,003</span></div></div>
+  </div>
+  <div class="cta"><button class="btn btn-text">Skip, start at 0</button><button class="btn btn-filled">Finish</button></div>
+</div></div>
 </div>
 <script>
 // History sample data (illustrative): December 2026 starts on Tuesday.
