@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prayer Tracker Screens</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="theme.js"></script>
+<style>
+/* page chrome + layout glue only (tokens only) */
+body{padding:24px 16px 80px;display:flex;flex-direction:column;align-items:center}
+.topctl{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;max-width:1200px;margin-bottom:24px}
+.topctl a{color:var(--primary);font:500 14px/20px var(--font-body);text-decoration:none}
+#themeSel{font:500 12px/16px var(--font-body);border:1px solid var(--outline-variant);border-radius:4px;padding:8px 10px;background:var(--surface-container-lowest);color:var(--on-surface)}
+.grid{display:flex;gap:32px;flex-wrap:wrap;justify-content:center;align-items:flex-start;max-width:1600px}
+.col{display:flex;flex-direction:column;align-items:center;gap:12px}
+.col .label{font:500 12px/16px var(--font-body);color:var(--on-surface-variant)}
+.device{position:relative;width:360px;height:760px;background:var(--surface);border:1px solid var(--outline-variant);overflow:hidden;display:flex;flex-direction:column}
+.body>*{flex-shrink:0}
+.dense .li{min-height:48px;padding-top:0;padding-bottom:0}
+.body{flex:1;overflow:hidden;padding:0 var(--layout-gutter);display:flex;flex-direction:column;gap:var(--sp-16)}
+.slbl{font:500 14px/20px var(--font-body);color:var(--on-surface-variant);padding:0 var(--sp-4)}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;justify-items:center;padding:var(--sp-12)}
+.month .dow{font:500 12px/16px var(--font-body);color:var(--on-surface-variant)}
+.month .daycell{width:36px;height:36px}
+.legend{display:flex;flex-wrap:wrap;gap:var(--sp-8) var(--sp-12);padding:0 var(--sp-12) var(--sp-12)}
+.legend span{display:inline-flex;align-items:center;gap:6px;font:400 12px/16px var(--font-body);color:var(--on-surface-variant)}
+.legend .daycell{width:14px;height:14px}
+.graph{padding:var(--sp-12) var(--sp-16) var(--sp-8)}
+.graph svg{display:block;width:100%;height:96px}
+.gh{display:flex;justify-content:space-between;align-items:baseline}
+.bp{display:grid;grid-template-columns:72px repeat(14,minmax(0,1fr));gap:4px;align-items:center;padding:var(--sp-12)}
+.bp .nm{font:400 14px/20px var(--font-body)}
+.bp .hd{font:500 12px/16px var(--font-body);color:var(--on-surface-variant);text-align:center}
+.bp .boxcell{width:14px;height:14px;justify-self:center}
+.steps{display:flex;gap:var(--sp-4);padding:var(--sp-16) var(--sp-4) 0}
+.steps span{flex:1;height:4px;border-radius:2px;background:var(--surface-container-highest)}
+.steps span.on{background:var(--primary)}
+.cta{padding:var(--sp-12) var(--sp-16) var(--sp-24);display:flex;gap:var(--sp-8)}
+.cta .btn{flex:1}
+.opt{display:flex;align-items:center;gap:var(--sp-12);min-height:var(--row-h);padding:var(--sp-8) var(--sp-16)}
+.opt+.opt{border-top:1px solid var(--outline-variant)}
+.opt .txt{flex:1}
+.preview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8)}
+.sgh{font:500 12px/16px var(--font-body);color:var(--primary);padding:var(--sp-4) var(--sp-4) 0}
+.li .trail{font:400 14px/20px var(--font-body)}
+.field{width:100%}
+.note{display:flex;gap:var(--sp-12);align-items:flex-start;padding:var(--sp-12) var(--sp-16);font:400 12px/16px var(--font-body);color:var(--on-surface-variant)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-more-v" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 8-2.5 8h17S18 15 18 9"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M16 3v4M8 3v4M3.5 10h17"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-location" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-language" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5s6 6.3 6 10.5a6 6 0 0 1-12 0c0-4.2 6-10.5 6-10.5z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7 14l4-4 3 3 5-6"/></symbol>
+</svg>
+<div class="topctl"><a href="index.html">← Back to style guide</a><select id="themeSel" aria-label="Theme"><option value="">Light</option><option value="dark">Dark</option></select></div>
+<div class="grid">
+
+<!-- 1. History · By days -->
+<div class="col"><span class="label">History · By days</span><div class="device">
+  <div class="topbar"><span class="ttl">History</span><button class="iconbtn" aria-label="Export or import"><svg class="ico"><use href="#i-more-v"/></svg></button></div>
+  <div class="body">
+    <div class="segmented" role="radiogroup" aria-label="History view" style="width:100%"><button class="seg on" role="radio" aria-checked="true" style="flex:1"><svg class="ico"><use href="#i-check"/></svg>By days</button><button class="seg" role="radio" aria-checked="false" style="flex:1">By prayer</button></div>
+    <section class="panel">
+      <div style="display:flex;align-items:center;padding:var(--sp-8) var(--sp-4) 0 var(--sp-16)"><span class="t-title-m" style="flex:1">November 2026</span><button class="iconbtn" aria-label="Previous month"><svg class="ico"><use href="#i-chevron-left"/></svg></button><button class="iconbtn" aria-label="Next month"><svg class="ico"><use href="#i-chevron-right"/></svg></button></div>
+      <div class="month" id="month"></div>
+      <div class="legend"><span><i class="daycell ontime"></i>All on time</span><span><i class="daycell madeup"></i>Made up</span><span><i class="daycell some"></i>Some owed</span><span><i class="daycell none"></i>All owed</span><span><i class="daycell menstrual"></i>Menstruation</span></div>
+    </section>
+    <section class="panel graph" aria-label="Qada over time">
+      <div class="gh"><span class="t-title-s">Qada left</span><span class="t-body-m muted num">41 · −14 in November</span></div>
+      <svg viewBox="0 0 300 96" role="img" aria-label="Qada left fell from 55 to 41 in November"><line x1="0" y1="88" x2="300" y2="88" stroke="var(--outline-variant)"/><polyline fill="none" stroke="var(--primary)" stroke-width="2" points="0,14 40,18 80,24 110,22 150,36 190,44 230,52 270,60 300,66"/><circle cx="300" cy="66" r="3.5" fill="var(--primary)"/></svg>
+    </section>
+  </div>
+  <nav class="navbar" aria-label="Main"><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-today"/></svg></span>Today</a><a class="ni on" href="#" aria-current="page"><span class="pill"><svg class="ico"><use href="#i-history"/></svg></span>History</a><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</a></nav>
+</div></div>
+
+<!-- 2. History · By prayer -->
+<div class="col"><span class="label">History · By prayer</span><div class="device">
+  <div class="topbar"><span class="ttl">History</span><button class="iconbtn" aria-label="Export or import"><svg class="ico"><use href="#i-more-v"/></svg></button></div>
+  <div class="body">
+    <div class="segmented" role="radiogroup" aria-label="History view" style="width:100%"><button class="seg" role="radio" aria-checked="false" style="flex:1">By days</button><button class="seg on" role="radio" aria-checked="true" style="flex:1"><svg class="ico"><use href="#i-check"/></svg>By prayer</button></div>
+    <section class="panel">
+      <div style="display:flex;align-items:center;padding:var(--sp-8) var(--sp-4) 0 var(--sp-16)"><span class="t-title-m" style="flex:1">Last 14 days</span><button class="iconbtn" aria-label="Earlier"><svg class="ico"><use href="#i-chevron-left"/></svg></button><button class="iconbtn" aria-label="Later" disabled><svg class="ico"><use href="#i-chevron-right"/></svg></button></div>
+      <div class="bp" id="bp"></div>
+      <div class="legend"><span><i class="boxcell ada"></i>On time</span><span><i class="boxcell qada"></i>Made up</span><span><i class="boxcell"></i>Owed</span><span><i class="boxcell menstrual"></i>Menstruation</span></div>
+    </section>
+    <section class="panel graph" aria-label="Fajr qada over time">
+      <div class="gh"><div class="tabs primary scroll" role="tablist" style="background:none;border:0;margin:-8px 0 0 -16px"><button class="tab on" role="tab" aria-selected="true">Fajr</button><button class="tab" role="tab">Dhuhr</button><button class="tab" role="tab">Asr</button><button class="tab" role="tab">…</button></div><span class="t-body-m muted num">12</span></div>
+      <svg viewBox="0 0 300 96" role="img" aria-label="Fajr qada left fell from 19 to 12"><line x1="0" y1="88" x2="300" y2="88" stroke="var(--outline-variant)"/><polyline fill="none" stroke="var(--primary)" stroke-width="2" points="0,20 50,26 100,30 150,44 200,50 250,58 300,62"/><circle cx="300" cy="62" r="3.5" fill="var(--primary)"/></svg>
+    </section>
+  </div>
+  <nav class="navbar" aria-label="Main"><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-today"/></svg></span>Today</a><a class="ni on" href="#" aria-current="page"><span class="pill"><svg class="ico"><use href="#i-history"/></svg></span>History</a><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</a></nav>
+</div></div>
+
+<!-- 3. Settings -->
+<div class="col"><span class="label">Settings</span><div class="device">
+  <div class="topbar"><span class="ttl">Settings</span></div>
+  <div class="body dense" style="gap:var(--sp-8)">
+    <h2 class="sgh">Prayer times</h2>
+    <section class="panel">
+      <div class="li"><svg class="ico lead"><use href="#i-location"/></svg><div class="txt"><div class="hl">Location</div></div><span class="trail muted">Tashkent</span></div>
+      <div class="li"><svg class="ico lead"><use href="#i-clock"/></svg><div class="txt"><div class="hl">Method</div></div><span class="trail muted">Muslim World League</span></div>
+      <div class="li"><svg class="ico lead"><use href="#i-sun"/></svg><div class="txt"><div class="hl">Asr school</div></div><span class="trail muted">Hanafi</span></div>
+    </section>
+    <h2 class="sgh">Prayers</h2>
+    <section class="panel">
+      <div class="li"><div class="txt"><div class="hl">Witr</div></div><span class="switch on" role="switch" aria-checked="true" aria-label="Witr"></span></div>
+      <div class="li"><div class="txt"><div class="hl">Tahajjud</div></div><span class="switch on" role="switch" aria-checked="true" aria-label="Tahajjud"></span></div>
+      <div class="li"><svg class="ico lead"><use href="#i-bell"/></svg><div class="txt"><div class="hl">Reminders</div></div><span class="switch on" role="switch" aria-checked="true" aria-label="Reminders"></span></div>
+    </section>
+    <h2 class="sgh">Qada and data</h2>
+    <section class="panel">
+      <div class="li"><svg class="ico lead"><use href="#i-edit"/></svg><div class="txt"><div class="hl">Starting qada</div></div><svg class="ico lead"><use href="#i-chevron-right"/></svg></div>
+      <div class="li"><svg class="ico lead"><use href="#i-download"/></svg><div class="txt"><div class="hl">Export history</div></div></div>
+      <div class="li"><svg class="ico lead"><use href="#i-upload"/></svg><div class="txt"><div class="hl">Import history</div></div></div>
+    </section>
+    <section class="panel" style="margin-top:var(--sp-4)">
+      <div class="li"><svg class="ico lead"><use href="#i-language"/></svg><div class="txt"><div class="hl">Language</div></div><span class="trail muted">O‘zbekcha</span></div>
+    </section>
+  </div>
+  <nav class="navbar" aria-label="Main"><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-today"/></svg></span>Today</a><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-history"/></svg></span>History</a><a class="ni on" href="#" aria-current="page"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</a></nav>
+</div></div>
+
+<!-- 4. Setup 1 · Location -->
+<div class="col"><span class="label">Setup 1 of 4 · Location</span><div class="device">
+  <div class="steps" aria-label="Step 1 of 4"><span class="on"></span><span></span><span></span><span></span></div>
+  <div class="body" style="padding-top:var(--sp-24);gap:var(--sp-16)">
+    <h1 class="t-headline-s">Where do you pray?</h1>
+    <p class="t-body-m muted">Prayer times are calculated for your city. Your location is sent to the Aladhan prayer-times service, rounded to about 1 km. Nothing else leaves your phone.</p>
+    <button class="btn btn-filled" style="width:100%"><svg class="ico"><use href="#i-location"/></svg>Use my location</button>
+    <div style="display:flex;align-items:center;gap:var(--sp-12)"><hr class="divider" style="flex:1"><span class="t-body-s muted">or</span><hr class="divider" style="flex:1"></div>
+    <div class="searchview" style="border-radius:var(--r-sm)"><div class="search" style="border-radius:0"><svg class="ico"><use href="#i-search"/></svg><span class="q" style="color:var(--on-surface)">Tash</span><svg class="ico"><use href="#i-close"/></svg></div>
+      <div class="li"><svg class="ico lead"><use href="#i-location"/></svg><div class="txt"><div class="hl">Tashkent</div><div class="sp">Uzbekistan</div></div></div>
+      <div class="li"><svg class="ico lead"><use href="#i-location"/></svg><div class="txt"><div class="hl">Tashkent region</div><div class="sp">Uzbekistan</div></div></div></div>
+  </div>
+  <div class="cta"><button class="btn btn-filled" disabled>Next</button></div>
+</div></div>
+
+<!-- 5. Setup 2 · Method + Asr school -->
+<div class="col"><span class="label">Setup 2 of 4 · Prayer times</span><div class="device">
+  <div class="steps" aria-label="Step 2 of 4"><span class="on"></span><span class="on"></span><span></span><span></span></div>
+  <div class="body" style="padding-top:var(--sp-24);gap:var(--sp-12)">
+    <h1 class="t-headline-s">How are times calculated?</h1>
+    <p class="slbl">Calculation method</p>
+    <section class="panel" role="radiogroup" aria-label="Calculation method">
+      <div class="opt"><span class="radio on" role="radio" aria-checked="true"></span><div class="txt"><div class="t-body-l">Muslim World League</div></div></div>
+      <div class="opt"><span class="radio" role="radio" aria-checked="false"></span><div class="txt"><div class="t-body-l">Muslim Board of Uzbekistan</div></div></div>
+      <div class="opt"><span class="radio" role="radio" aria-checked="false"></span><div class="txt"><div class="t-body-l">Umm al-Qura, Makkah</div></div></div>
+      <div class="opt"><span class="radio" role="radio" aria-checked="false"></span><div class="txt"><div class="t-body-l">More methods</div></div><svg class="ico muted"><use href="#i-chevron-down"/></svg></div>
+    </section>
+    <p class="slbl">Asr time</p>
+    <div class="segmented" role="radiogroup" aria-label="Asr school" style="width:100%"><button class="seg on" role="radio" aria-checked="true" style="flex:1"><svg class="ico"><use href="#i-check"/></svg>Hanafi</button><button class="seg" role="radio" aria-checked="false" style="flex:1">Standard</button></div>
+    <p class="t-body-s muted" style="padding:0 var(--sp-4)">Hanafi starts Asr later. Standard is used by the Shafi‘i, Maliki and Hanbali schools.</p>
+  </div>
+  <div class="cta"><button class="btn btn-outlined">Back</button><button class="btn btn-filled">Next</button></div>
+</div></div>
+
+<!-- 6. Setup 4 · Starting qada -->
+<div class="col"><span class="label">Setup 4 of 4 · Starting qada</span><div class="device">
+  <div class="steps" aria-label="Step 4 of 4"><span class="on"></span><span class="on"></span><span class="on"></span><span class="on"></span></div>
+  <div class="body" style="padding-top:var(--sp-24);gap:var(--sp-12)">
+    <h1 class="t-headline-s">Prayers you still owe</h1>
+    <p class="t-body-m muted">Count the prayers missed before today. You can change this later in Settings.</p>
+    <div class="segmented" role="radiogroup" aria-label="How to count" style="width:100%"><button class="seg" role="radio" aria-checked="false" style="flex:1;min-width:0">Age</button><button class="seg on" role="radio" aria-checked="true" style="flex:1;min-width:0">Years</button><button class="seg" role="radio" aria-checked="false" style="flex:1;min-width:0">Days</button><button class="seg" role="radio" aria-checked="false" style="flex:1;min-width:0">Custom</button></div>
+    <div class="field filled focused"><div class="box"><span class="lbl">Years</span><span class="val num">3</span></div><div class="help">3 × 365 = 1,095 days for each prayer</div></div>
+    <p class="slbl">You will start with</p>
+    <div class="preview"><div class="qbtn"><span class="n">Fajr</span><span class="c">1,095</span></div><div class="qbtn"><span class="n">Dhuhr</span><span class="c">1,095</span></div><div class="qbtn"><span class="n">Asr</span><span class="c">1,095</span></div><div class="qbtn"><span class="n">Maghrib</span><span class="c">1,095</span></div><div class="qbtn"><span class="n">Isha</span><span class="c">1,095</span></div><div class="qbtn"><span class="n">Witr</span><span class="c">1,095</span></div></div>
+  </div>
+  <div class="cta"><button class="btn btn-text">Skip, start at 0</button><button class="btn btn-filled">Finish</button></div>
+</div></div>
+
+</div>
+<script>
+// History sample data (illustrative): December 2026 starts on Tuesday.
+const st=['ontime','ontime','madeup','some','ontime','ontime','none','ontime','madeup','ontime','some','ontime','ontime','ontime','menstrual','menstrual','menstrual','menstrual','menstrual','ontime','madeup','ontime','ontime','ontime','ontime','ontime','ontime','ontime','ontime','ontime','ontime'];
+const label={ontime:'all on time',madeup:'made up',some:'some owed',none:'all owed',menstrual:'menstruation',today:'today',empty:'not yet'};
+let h=['M','T','W','T','F','S','S'].map(d=>`<span class="dow">${d}</span>`).join('')+'<span></span>'.repeat(6)+st.slice(0,30).map((s,i)=>`<span class="daycell ${s}" role="img" aria-label="${i+1} November: ${label[s]}"></span>`).join('');
+month.innerHTML=h;
+const P=['Fajr','Dhuhr','Asr','Maghrib','Isha','Witr','Tahajjud'];
+const pat=(r,c)=>{if(c>=6&&c<=8&&r<6)return 'menstrual';if(r===6)return (c%3===0)?'ada':'';const k=(r*7+c*3)%11;return k===0?'':k===1?'qada':'ada';};
+let g='<span></span>'+Array.from({length:14},(_,i)=>`<span class="hd">${(i%2===0)?(i+17):''}</span>`).join('');
+P.forEach((p,r)=>{g+=`<span class="nm">${p}</span>`+Array.from({length:14},(_,c)=>{const s=pat(r,c);return `<span class="boxcell ${s}" role="img" aria-label="${p}, day ${c+17}: ${s||'owed'}"></span>`}).join('');});
+bp.innerHTML=g;
+</script>
+</body>
+</html>

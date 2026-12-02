@@ -293,7 +293,7 @@ body{background:var(--background);color:var(--on-background);font-family:var(--f
 .field .val.ph{color:var(--on-surface-variant);padding-top:0}
 .field.empty .lbl{top:16px;font-size:16px;line-height:24px}
 .field .help{font:400 12px/16px var(--font-body);color:var(--on-surface-variant);padding:var(--sp-4) var(--sp-16) 0}
-.field.filled .box{background:var(--surface-container-highest);border-radius:var(--r-xs) var(--r-xs) 0 0;border-bottom:1px solid var(--on-surface-variant)}
+.field.filled .box{background:var(--surface-container-lowest);border-radius:var(--r-xs) var(--r-xs) 0 0;border-bottom:1px solid var(--on-surface-variant)}
 .field.outlined .box{border:1px solid var(--outline);border-radius:var(--r-xs)}
 .field.focused.filled .box{border-bottom:2px solid var(--primary)}.field.focused.outlined .box{border:2px solid var(--primary)}
 .field.focused .lbl{color:var(--primary)}
