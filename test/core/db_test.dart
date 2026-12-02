@@ -157,6 +157,10 @@ void main() {
     final m = PrayerModule(repo, Settings(await SharedPreferences.getInstance()), (_) async => null);
     await m.setAda('fajr', '2026-12-01', true);
     expect(await repo.get('prayer', 'fajr', '2026-12-01'), BoxState.ada);
+    // PLAN-003 D5 / CS-008: the `times` cache is part of the v1 schema, with no upgrade step.
+    final tables = await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='times'");
+    expect(tables, hasLength(1));
+    expect(await db.getVersion(), 1);
     await db.close();
   });
 }

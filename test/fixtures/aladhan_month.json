@@ -1,0 +1,50 @@
+{
+  "code": 200,
+  "status": "OK",
+  "data": [
+    {
+      "timings": {
+        "Fajr": "06:01 (+05)",
+        "Sunrise": "07:30 (+05)",
+        "Dhuhr": "12:21 (+05)",
+        "Asr": "14:57 (+05)",
+        "Sunset": "17:11 (+05)",
+        "Maghrib": "17:11 (+05)",
+        "Isha": "18:35 (+05)",
+        "Imsak": "05:51 (+05)",
+        "Midnight": "23:53 (+05)",
+        "Firstthird": "21:33 (+05)",
+        "Lastthird": "02:52 (+05)"
+      },
+      "date": {
+        "readable": "01 Dec 2026",
+        "timestamp": "1796108461",
+        "gregorian": {"date": "01-12-2026", "format": "DD-MM-YYYY", "day": "01", "month": {"number": 12, "en": "December"}, "year": "2026"},
+        "hijri": {"date": "20-06-1448", "format": "DD-MM-YYYY", "day": "20", "year": "1448"}
+      },
+      "meta": {"latitude": 41.2995, "longitude": 69.2401, "timezone": "Asia/Tashkent", "method": {"id": 3, "name": "Muslim World League"}, "school": "HANAFI"}
+    },
+    {
+      "timings": {
+        "Fajr": "06:02 (+05)",
+        "Sunrise": "07:31 (+05)",
+        "Dhuhr": "12:21 (+05)",
+        "Asr": "14:57 (+05)",
+        "Sunset": "17:11 (+05)",
+        "Maghrib": "17:11 (+05)",
+        "Isha": "18:35 (+05)",
+        "Imsak": "05:52 (+05)",
+        "Midnight": "23:53 (+05)",
+        "Firstthird": "21:34 (+05)",
+        "Lastthird": "02:53 (+05)"
+      },
+      "date": {
+        "readable": "02 Dec 2026",
+        "timestamp": "1796194861",
+        "gregorian": {"date": "02-12-2026", "format": "DD-MM-YYYY", "day": "02", "month": {"number": 12, "en": "December"}, "year": "2026"},
+        "hijri": {"date": "21-06-1448", "format": "DD-MM-YYYY", "day": "21", "year": "1448"}
+      },
+      "meta": {"latitude": 41.2995, "longitude": 69.2401, "timezone": "Asia/Tashkent", "method": {"id": 3, "name": "Muslim World League"}, "school": "HANAFI"}
+    }
+  ]
+}

@@ -19,8 +19,11 @@ class PrayerModule implements TrackerModule {
   @override
   String get id => 'prayer';
 
-  // The `times` DDL arrives with TimesRepo (CS-008): part of v1 if it lands before release, else a kDbUpgrades step.
-  static const List<String> migrationSql = [];
+  // v1 schema (no release yet, ADR-012); after the first release a schema change is a kDbUpgrades step.
+  static const List<String> migrationSql = [
+    'CREATE TABLE IF NOT EXISTS times(date TEXT PRIMARY KEY, fajr TEXT NOT NULL, sunrise TEXT NOT NULL, '
+        'dhuhr TEXT NOT NULL, asr TEXT NOT NULL, maghrib TEXT NOT NULL, isha TEXT NOT NULL, lastthird TEXT NOT NULL)',
+  ];
 
   @override
   List<String> items(Settings s) =>
