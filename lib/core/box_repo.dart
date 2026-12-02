@@ -91,13 +91,48 @@ class BoxRepo {
       .map((r) => r['date'] as String)
       .toSet();
 
-  Future<void> replaceGenerated(String module, List<Box> boxes) => db.transaction((tx) async {
-        await tx.delete('box', where: 'module=? AND generated=1', whereArgs: [module]);
+  /// Redo keeps made-up progress as a count and menstrual flags (ADR-019).
+  /// [items] limits the redo to those items (e.g. Witr left alone while switched off); null = all items.
+  Future<void> replaceGenerated(String module, List<Box> boxes, {Iterable<String>? items}) =>
+      db.transaction((tx) async {
+        final its = items?.toList();
+        String only(String col) => its == null ? '' : ' AND $col IN (${List.filled(its.length, '?').join(',')})';
+        final args = [module, ...?its];
+        final made = await tx.rawQuery(
+            'SELECT b.item, COUNT(DISTINCT b.date) c FROM box b JOIN qada_log l '
+            'ON l.module=b.module AND l.item=b.item AND l.box_date=b.date '
+            "WHERE b.module=? AND b.generated=1 AND b.state='qada'${only('b.item')} GROUP BY b.item",
+            args);
+        await tx.rawDelete(
+            'DELETE FROM qada_log WHERE module=? AND EXISTS (SELECT 1 FROM box b WHERE b.module=qada_log.module '
+            'AND b.item=qada_log.item AND b.date=qada_log.box_date AND b.generated=1)${only('item')}',
+            args);
+        await tx.delete('box', where: 'module=? AND generated=1${only('item')}', whereArgs: args);
         final b = tx.batch();
         for (final x in boxes) {
           b.insert('box', x.toRow(), conflictAlgorithm: ConflictAlgorithm.ignore);
         }
         await b.commit(noResult: true);
+        await tx.rawUpdate(
+            "UPDATE box SET state='menstrual' WHERE module=? AND generated=1 AND state='owed' "
+            'AND date IN (SELECT date FROM day WHERE menstrual=1)${only('item')}',
+            args);
+        for (final r in made) {
+          final item = r['item'] as String;
+          final owed = await tx.query('box',
+              columns: ['date'],
+              where: "module=? AND item=? AND generated=1 AND state='owed'",
+              whereArgs: [module, item],
+              orderBy: 'date DESC',
+              limit: r['c'] as int);
+          // Newest first, as fillLatestOwed would have logged them, so undoLastFill keeps working.
+          for (final o in owed) {
+            await tx.update('box', {'state': BoxState.qada.name},
+                where: 'module=? AND item=? AND date=?', whereArgs: [module, item, o['date']]);
+            await tx.insert('qada_log',
+                {'module': module, 'item': item, 'box_date': o['date'], 'at': DateTime.now().toIso8601String()});
+          }
+        }
       });
 
   Future<void> replaceAll(List<Box> boxes, Set<String> menstrual) => db.transaction((tx) async {

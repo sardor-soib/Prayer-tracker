@@ -4,6 +4,7 @@ import '../../core/dates.dart';
 import '../../core/module.dart';
 import '../../core/settings.dart';
 import 'prayer_rules.dart';
+import 'starting_qada.dart';
 
 export 'prayer_rules.dart' show allPrayers, fardPrayers, DayTimes;
 
@@ -58,4 +59,19 @@ class PrayerModule implements TrackerModule {
   /// Uses every qada-able prayer, not only enabled ones, so toggling Witr between mark and unmark loses nothing.
   Future<void> setMenstrual(String date, bool on) => repo.setMenstrual(date, on,
       module: id, items: const [...fardPrayers, 'witr'], restore: isClosed(date) ? BoxState.owed : BoxState.open);
+
+  /// Writes starting qada as generated history ending at firstDay−1 (sets firstDay if unset, D2).
+  /// Only qada-able items are kept (Witr only if enabled, never Tahajjud). Redo-safe via replaceGenerated.
+  Future<void> applyStartingQada(Map<String, int> owed, {DateTime? prayingStart, DateTime? now}) async {
+    var first = settings.firstDay;
+    if (first == null) await settings.setFirstDay(first = await prayerDay(now ?? DateTime.now()));
+    final items = qadaItems(settings);
+    await repo.replaceGenerated(
+        id,
+        generateHistory(
+            owed: {for (final e in owed.entries) if (items.contains(e.key)) e.key: e.value},
+            firstDay: first,
+            prayingStart: prayingStart),
+        items: items);
+  }
 }
