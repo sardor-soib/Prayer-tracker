@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prayer Tracker Concept</title>
-<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="theme.js"></script>
 <style>
@@ -70,32 +70,36 @@ body{padding:24px 16px 80px;display:flex;flex-direction:column;align-items:cente
   <!-- First view: Today (big-type current prayer + sky strip list + qada grid + navigation bar) -->
   <div class="col"><span class="label">First view · Today</span>
   <div class="device">
-    <div class="body">
-      <header class="hero">
-        <span class="t-body-m muted">Wednesday, 2 December</span>
-        <h1 class="t-display-s">Asr</h1>
-        <span class="t-body-m muted">Maghrib at 17:36</span>
+    <div class="body" style="gap:var(--sp-16);padding-top:var(--sp-24)">
+      <header class="today-hdr" style="padding:0 var(--sp-4)">
+        <span class="t-body-l">Wednesday, 2 December</span>
+        <time class="clock-now">15:42</time>
       </header>
-      <section class="panel" aria-label="Today's prayers">
-        <div class="prow"><span class="strip" style="background:var(--sky-fajr)"></span><span class="name">Fajr</span><span class="time">06:01</span><button class="tick on" aria-pressed="true" aria-label="Fajr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
-        <div class="prow"><span class="strip" style="background:var(--sky-dhuhr)"></span><span class="name">Dhuhr</span><span class="time">12:38</span><button class="tick on" aria-pressed="true" aria-label="Dhuhr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
-        <div class="prow current"><span class="strip"></span><span class="name">Asr</span><span class="time">15:21</span><button class="tick" aria-pressed="false" aria-label="Asr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
-        <div class="prow"><span class="strip"></span><span class="name">Maghrib</span><span class="time">17:36</span><button class="tick" aria-pressed="false" aria-label="Maghrib prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
-        <div class="prow"><span class="strip"></span><span class="name">Isha</span><span class="time">19:00</span><button class="tick" aria-pressed="false" aria-label="Isha prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
-        <div class="prow"><span class="strip"></span><span class="name">Witr</span><span class="time">after Isha</span><button class="tick" aria-pressed="false" aria-label="Witr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
-        <div class="prow"><span class="strip"></span><span class="name">Tahajjud</span><span class="time">02:52</span><button class="tick" aria-pressed="false" aria-label="Tahajjud prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
-      </section>
-      <section aria-labelledby="qh">
-        <div class="qhead"><h2 class="t-title-m" id="qh">Qada</h2><span class="t-body-m muted num">41 left</span></div>
-        <div class="panel qgrid">
-          <button class="qtile" aria-label="Make up one Fajr. 12 left"><span class="n">Fajr</span><span class="c">12</span></button>
-          <button class="qtile" aria-label="Make up one Dhuhr. 8 left"><span class="n">Dhuhr</span><span class="c">8</span></button>
-          <button class="qtile" aria-label="Make up one Asr. 9 left"><span class="n">Asr</span><span class="c">9</span></button>
-          <button class="qtile" aria-label="Make up one Maghrib. 3 left"><span class="n">Maghrib</span><span class="c">3</span></button>
-          <button class="qtile" aria-label="Make up one Isha. 5 left"><span class="n">Isha</span><span class="c">5</span></button>
-          <button class="qtile" aria-label="Make up one Witr. 4 left"><span class="n">Witr</span><span class="c">4</span></button>
+      <section aria-labelledby="ada-h" style="display:flex;flex-direction:column;gap:var(--sp-8)">
+        <h2 class="t-title-s muted" id="ada-h" style="padding:0 var(--sp-4)">Ada</h2>
+        <div class="panel">
+          <div class="prow"><span class="strip" style="background:var(--sky-fajr)"></span><span class="name">Fajr</span><span class="time">06:01</span><button class="tick on" aria-pressed="true" aria-label="Fajr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
+          <div class="prow"><span class="strip" style="background:var(--sky-dhuhr)"></span><span class="name">Dhuhr</span><span class="time">12:38</span><button class="tick on" aria-pressed="true" aria-label="Dhuhr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
+          <div class="prow current" aria-current="time"><span class="strip"></span><span class="name">Asr</span><span class="time">15:21</span><button class="tick" aria-pressed="false" aria-label="Asr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
+          <div class="prow"><span class="strip"></span><span class="name">Maghrib</span><span class="time">17:36</span><button class="tick" aria-pressed="false" aria-label="Maghrib prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
+          <div class="prow"><span class="strip"></span><span class="name">Isha</span><span class="time">19:00</span><button class="tick" aria-pressed="false" aria-label="Isha prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div>
         </div>
-        <p class="t-body-s muted hint">Tap to make up one. Hold to undo.</p>
+        <div class="pair">
+          <div class="panel"><div class="prow"><span class="strip"></span><span class="name">Witr</span><span class="time"></span><button class="tick" aria-pressed="false" aria-label="Witr prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div></div>
+          <div class="panel"><div class="prow"><span class="strip"></span><span class="name">Tahajjud</span><span class="time">02:52</span><button class="tick" aria-pressed="false" aria-label="Tahajjud prayed on time"><i><svg class="ico"><use href="#i-check"/></svg></i></button></div></div>
+        </div>
+      </section>
+      <section aria-labelledby="qh" style="display:flex;flex-direction:column;gap:var(--sp-8)">
+        <div class="qhead" style="margin:0;padding:0 var(--sp-4)"><h2 class="t-title-s muted" id="qh">Qada</h2><span class="t-body-m muted num">41 left</span></div>
+        <div class="qbtns">
+          <button class="qbtn" aria-label="Make up one Fajr. 12 left"><span class="n">Fajr</span><span class="c">12</span></button>
+          <button class="qbtn" aria-label="Make up one Dhuhr. 8 left"><span class="n">Dhuhr</span><span class="c">8</span></button>
+          <button class="qbtn" aria-label="Make up one Asr. 9 left"><span class="n">Asr</span><span class="c">9</span></button>
+          <button class="qbtn" aria-label="Make up one Maghrib. 3 left"><span class="n">Maghrib</span><span class="c">3</span></button>
+          <button class="qbtn" aria-label="Make up one Isha. 5 left"><span class="n">Isha</span><span class="c">5</span></button>
+          <button class="qbtn" aria-label="Make up one Witr. 4 left"><span class="n">Witr</span><span class="c">4</span></button>
+        </div>
+        <p class="t-body-s muted" style="padding:0 var(--sp-4)">Tap to make up one. Hold to undo.</p>
       </section>
     </div>
     <nav class="navbar" aria-label="Main"><a class="ni on" href="#" aria-current="page"><span class="pill"><svg class="ico"><use href="#i-today"/></svg></span>Today</a><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-history"/></svg></span>History</a><a class="ni" href="#"><span class="pill"><svg class="ico"><use href="#i-settings"/></svg></span>Settings</a></nav>

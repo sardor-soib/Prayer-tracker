@@ -1,6 +1,6 @@
 # Prayer Tracker design system
 
-Material 3 structure, "sky of the day" direction. Source of truth for the Flutter theme and widgets.
+Material 3 structure, "Emerald, sharp" direction. Source of truth for the Flutter theme and widgets.
 
 | File | What it is |
 |---|---|
@@ -13,15 +13,41 @@ Material 3 structure, "sky of the day" direction. Source of truth for the Flutte
 Open `index.html` in a browser; no build step.
 
 ## Direction (owner-approved)
-- One interaction colour: indigo `--primary` (#4252C4 light, #9AA6F0 dark).
-- Quiet neutrals; panels are outlined cards (1px `--outline-variant`, soft shadow under .08 alpha; dark uses tonal surfaces + `--edge`).
+- One interaction colour: emerald `--primary` (#0F7A63 light, #5ED3B5 dark). Corners 4px (sharp); circles only where the control is round by nature (radio, switch, progress).
+- Tonal mint neutrals; panels are white/tonal blocks without borders (hairline row dividers inside, soft shadow under .08 alpha; dark uses tonal surfaces + `--edge`).
 - Sky colours (`--sky-*`) only as the 4px state strip on prayer rows; never text or text backgrounds.
 - History day colours (`--day-*`) keep the owner's meaning: blue all on time, green made up, yellow some owed, red all owed, grey menstruation. Each also has a shape cue (outline, dot, dashed) so colour is never the only signal.
-- Golos Text (Latin + Cyrillic for en / uz / ru), weights 400/500/600, nothing below 12px, tabular figures for times and counts.
-- 4dp grid, 56 list rows, 48 touch targets, 12 panel radius.
+- Rubik (Latin + Cyrillic for en / uz / ru), weights 400/500/600, nothing below 12px, tabular figures for times and counts.
+- 4dp grid, 56 list rows, 48 touch targets, 4px panel radius.
 
 ## Contrast (WCAG, computed from the hex values)
-Text pairs are listed next to each token in `styles.css`; all body text pairs are ≥ 4.5:1 and most are ≥ 6:1. Disabled controls use 38% opacity (exempt from WCAG contrast).
+All text pairs pass AA (≥ 4.5:1) in both themes:
+
+```
+light primary / on-primary: 5.3
+light primary-container / on-primary-container: 10.5
+light secondary / on-secondary: 6.5
+light secondary-container / on-secondary-container: 10.9
+light surface / on-surface: 14.9
+light surface / on-surface-variant: 5.7
+light surface-container-lowest / on-surface: 16.7
+light surface-container-lowest / on-surface-variant: 6.4
+light surface / primary: 4.7
+light surface-container-lowest / primary: 5.3
+light inverse-surface / inverse-on-surface: 11.7
+dark  primary / on-primary: 7.2
+dark  primary-container / on-primary-container: 6.7
+dark  secondary / on-secondary: 7.7
+dark  secondary-container / on-secondary-container: 8.2
+dark  surface / on-surface: 15.6
+dark  surface / on-surface-variant: 8.1
+dark  surface-container-lowest / on-surface: 14.1
+dark  surface-container-lowest / on-surface-variant: 7.3
+dark  surface / primary: 10.1
+dark  surface-container-lowest / primary: 9.1
+dark  inverse-surface / inverse-on-surface: 11.2
+```
+ Disabled controls use 38% opacity (exempt from WCAG contrast).
 
 ## Extending
 - **New token**: add it to both the light and dark blocks in `styles.css`, in the right group, with a semantic name (`--role`, not `--blue-500`). Never inline a raw value in a component.
@@ -31,6 +57,6 @@ Text pairs are listed next to each token in `styles.css`; all body text pairs ar
 
 ## Mapping to Flutter
 - Colour roles → `ColorScheme` (light + dark); `--sky-*` and `--day-*` → a `ThemeExtension`.
-- Type scale → `TextTheme` with Golos Text.
+- Type scale → `TextTheme` with Rubik.
 - Spacing, shape, elevation, motion → `const` values in one theme file.
 - Each component → one widget under `lib/core/ui/` (paths in `SPECS`).
