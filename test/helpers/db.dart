@@ -8,3 +8,9 @@ void useFfi() {
 
 Future<Database> memDb([List<List<String>> moduleMigrations = const []]) =>
     openAppDb(path: inMemoryDatabasePath, moduleMigrations: moduleMigrations);
+
+/// Widget tests: sqlite runs in this isolate, so DB futures complete inside testWidgets' fake async.
+void useFfiNoIsolate() {
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfiNoIsolate;
+}

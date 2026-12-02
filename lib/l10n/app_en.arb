@@ -1,0 +1,63 @@
+{
+  "@@locale": "en",
+  "appTitle": "Prayer Tracker",
+  "tabToday": "Today",
+  "tabHistory": "History",
+  "tabSettings": "Settings",
+  "comingSoon": "Coming soon",
+  "modulePrayer": "Prayer",
+  "fajr": "Fajr",
+  "dhuhr": "Dhuhr",
+  "asr": "Asr",
+  "maghrib": "Maghrib",
+  "isha": "Isha",
+  "witr": "Witr",
+  "qiyam": "Qiyam",
+  "sectionAda": "Ada",
+  "sectionYesterday": "Yesterday",
+  "sectionQada": "Qada",
+  "qadaLeft": "{n} left",
+  "@qadaLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noTime": "—",
+  "qadaHint": "Tap: make up one. Long-press: undo.",
+  "menstruationToday": "Menstruation today",
+  "headerDate": "{weekday}, {day} {month}",
+  "@headerDate": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "weekday1": "Monday",
+  "weekday2": "Tuesday",
+  "weekday3": "Wednesday",
+  "weekday4": "Thursday",
+  "weekday5": "Friday",
+  "weekday6": "Saturday",
+  "weekday7": "Sunday",
+  "month1": "January",
+  "month2": "February",
+  "month3": "March",
+  "month4": "April",
+  "month5": "May",
+  "month6": "June",
+  "month7": "July",
+  "month8": "August",
+  "month9": "September",
+  "month10": "October",
+  "month11": "November",
+  "month12": "December"
+}

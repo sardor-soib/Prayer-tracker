@@ -1,0 +1,70 @@
+import 'package:flutter/widgets.dart';
+import 'package:sqflite/sqflite.dart';
+
+import 'box_repo.dart';
+import 'day_check.dart';
+import 'module_ui.dart';
+import 'settings.dart';
+
+/// Dependencies for the widget tree. Built once in main(); never rebuilt.
+class AppScope extends InheritedWidget {
+  const AppScope({
+    super.key,
+    required this.db,
+    required this.repo,
+    required this.settings,
+    required this.modules,
+    required this.start,
+    required super.child,
+  });
+  final Database db;
+  final BoxRepo repo;
+  final Settings settings;
+  final List<ModuleUi> modules;
+  final StartWork start;
+
+  static AppScope of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<AppScope>()!;
+
+  @override
+  bool updateShouldNotify(AppScope old) => false;
+}
+
+/// Start/resume work as one serialized chain (ADR-017): runDayCheck, then each module's onStart
+/// (Prayer: times.refresh; later reminders), then (Task 10) widget sync. Notifies after each finished chain.
+class StartWork extends ChangeNotifier with WidgetsBindingObserver {
+  StartWork(this.repo, this.settings, this.modules, {this.clock = DateTime.now});
+  final BoxRepo repo;
+  final Settings settings;
+  final List<ModuleUi> modules;
+  final DateTime Function() clock;
+  Future<void>? _inFlight;
+  bool _again = false;
+
+  /// Single in-flight: a call during a run returns that run's future and queues one rerun. Never throws.
+  Future<void> run() {
+    if (_inFlight != null) {
+      _again = true;
+      return _inFlight!;
+    }
+    return _inFlight = () async {
+      do {
+        _again = false;
+        try {
+          await runDayCheck(clock(), [for (final m in modules) m.module], repo, settings);
+          for (final m in modules) {
+            await m.onStart(clock());
+          }
+        } catch (e) {
+          debugPrint('start work failed: ${e.runtimeType}'); // no message: may hold dates/SQL (NFR-004)
+        }
+      } while (_again);
+      _inFlight = null;
+      notifyListeners();
+    }();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) run();
+  }
+}
