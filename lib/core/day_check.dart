@@ -8,7 +8,9 @@ Future<void> runDayCheck(DateTime now, List<TrackerModule> mods, BoxRepo repo, S
   for (final m in mods) {
     final today = await m.prayerDay(now);
     if (s.firstDay == null) await s.setFirstDay(today);
-    var d = addDays(s.lastChecked(m.id) ?? addDays(s.firstDay!, -1), 1);
+    // A module never checked starts today, so one added later does not owe the days before it existed.
+    if (s.lastChecked(m.id) == null) await s.setLastChecked(m.id, addDays(today, -1));
+    var d = addDays(s.lastChecked(m.id)!, 1);
     while (d.compareTo(today) < 0) {
       await m.closeDay(d, repo, s);
       await s.setLastChecked(m.id, d);

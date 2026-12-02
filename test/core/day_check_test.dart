@@ -63,4 +63,13 @@ void main() {
     expect(after.toSet(), before.toSet());
     expect(await totalOwed(), 0);
   });
+
+  test('a module that joins later starts at today, not at the app first day', () async {
+    await s.setFirstDay('2026-11-01');
+    await runDayCheck(DateTime(2026, 12, 1, 10), [m], repo, s);
+    expect(await totalOwed(), 0);
+    expect(s.lastChecked('prayer'), '2026-11-30');
+    await runDayCheck(DateTime(2026, 12, 2, 10), [m], repo, s);
+    expect(await totalOwed(), 6);
+  });
 }
