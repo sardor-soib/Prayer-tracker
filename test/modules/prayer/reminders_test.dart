@@ -121,9 +121,9 @@ void main() {
       expect(ids[5], 202612020);
       expect(ids.toSet().length, ids.length);
       expect(ids, everyElement(lessThan(1 << 31)));
-      // Boundary: year 2147 still fits.
-      final far = reminderPlan([dt('2147-12-31')], DateTime(2147, 12, 30));
-      expect(far.last.id, 214712314);
+      // Boundary: the largest date still fits 32 bits.
+      final far = reminderPlan([dt('9999-12-31')], DateTime(9999, 12, 30));
+      expect(far.last.id, 999912314);
       expect(far.last.id, lessThan(1 << 31));
     });
 
@@ -488,4 +488,23 @@ void main() {
       for (final i in [2, 3, 4]) rid('2026-12-01', i),
     ]);
   });
+
+  // D11 / review W-3: the asked flag is saved before the system prompt opens, so a kill mid-prompt never re-asks.
+  test('P7 flag is saved before asking', () async {
+    final s = await settings({'locale': 'en'});
+    bool? seen;
+    await askOnce(s, _SpyAsk(() => seen = s.remindersAsked));
+    expect(seen, isTrue);
+  });
+}
+
+class _SpyAsk extends FakeNotifications {
+  _SpyAsk(this.onAsk);
+  final void Function() onAsk;
+
+  @override
+  Future<bool> requestNotifications() {
+    onAsk();
+    return super.requestNotifications();
+  }
 }

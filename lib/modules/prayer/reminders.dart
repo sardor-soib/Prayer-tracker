@@ -9,7 +9,7 @@ import 'today_section.dart';
 
 const kReminderDays = 7; // OQ-3
 
-/// Fard start times strictly after [now]; id = yyyyMMdd * 10 + index (below 2^31 until year 2147).
+/// Fard start times strictly after [now]; id = yyyyMMdd * 10 + index (below 2^31 for every year up to 9999).
 List<({int id, DateTime at, String item})> reminderPlan(List<DayTimes> days, DateTime now) => [
   for (final d in days)
     for (final (i, item) in fardPrayers.indexed)

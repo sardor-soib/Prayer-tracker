@@ -9,9 +9,14 @@ class Notifications {
   static Future<bool?>? _ready;
 
   Future<AndroidFlutterLocalNotificationsPlugin?> _android() async {
-    await (_ready ??= _p.initialize(
-      settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
-    ));
+    try {
+      await (_ready ??= _p.initialize(
+        settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+      ));
+    } catch (_) {
+      _ready = null; // retry on the next run instead of failing forever (review W-2)
+      rethrow;
+    }
     return _p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   }
 
