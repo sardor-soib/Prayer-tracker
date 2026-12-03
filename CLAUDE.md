@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project
 Minimal Android prayer tracker (Flutter 3.50.1 / Dart 3.14.0; iOS later). Package `uz.prayertracker.prayer_tracker`. Tracks ada (on-time) and qada (missed/make-up) prayers, with prayer times (Aladhan API), reminders, home widget, CSV export/import, and languages en / uz (Latin) / ru. Future modules (fasting, reading) plug in via `TrackerModule`.
 
-Status: plan tasks 1-7 are done (core, prayer logic, app shell, l10n, Today screen, History screen); tasks 8-10 are pending (Settings/setup, reminders, widget) and CSV export/import (run 6). The History tab is real; the Settings tab is a placeholder, and `README.md` is template text. `buildModules()` in `lib/modules.dart` returns `[PrayerModuleUi]`.
+Status: plan tasks 1-7 are done (core, prayer logic, app shell, l10n, Today screen, History screen, CSV export/import); tasks 8-10 are pending (Settings/setup, reminders, widget). The History tab is real, with a ⋮ menu for CSV export/import; Settings entries for them come in task 9; the Settings tab is a placeholder, and `README.md` is template text. `buildModules()` in `lib/modules.dart` returns `[PrayerModuleUi]`.
 
 ## Commands
 Flutter is not on PATH by default: `export PATH=$PATH:~/flutter/bin`
@@ -19,11 +19,12 @@ flutter build apk --release                    # needs an Android SDK (none in t
 ```
 
 Project rule: before any APK build, `flutter analyze` must be clean AND the full test suite must pass.
+Owner rule: while working, run only the tests for what changed; run the full suite once, right before each commit.
 
 ## Architecture
 `lib/core` is module-agnostic. `lib/modules/<name>` holds one tracker each. `lib/modules.dart` `buildModules()` is the registry, in display order.
 
-- `core/module.dart`: `TrackerModule` contract: `id`, `items(Settings)`, `qadaItems(Settings)`, `prayerDay(now)`, `closeDay(date, repo, settings)` (must be idempotent), `setMenstrual(date, on)`.
+- `core/module.dart`: `TrackerModule` contract: `id`, `items(Settings)`, `allItems` (every item id regardless of settings, used to validate CSV import), `qadaItems(Settings)`, `prayerDay(now)`, `closeDay(date, repo, settings)` (must be idempotent), `setMenstrual(date, on)`.
 - `core/db.dart`: `openAppDb({path, moduleMigrations, upgrades})` opens a versioned DB (ADR-012): version = `kDbUpgrades.length + 1`; `onCreate` runs core tables (`box`, `qada_log`, `day`), then each module's static SQL (`moduleMigrations` in `lib/modules.dart`, e.g. `PrayerModule.migrationSql`), then all upgrade steps; `onUpgrade` runs only missing steps; downgrade throws. A schema change = append a step to `kDbUpgrades`, never edit old steps.
 - `core/box.dart`: `Box(module, item, date, state, generated)` with `BoxState {ada, qada, owed, menstrual, open}`. The primary key is (module, item, date).
 - `core/box_repo.dart`: `BoxRepo` is the only reader/writer of history. It provides `set/setManual/get/owedCounts/owedDeltas/fillLatestOwed/undoLastFill/range/setMenstrual/isMenstrual/menstrualDates/replaceGenerated/replaceAll`.
@@ -33,10 +34,11 @@ Project rule: before any APK build, `flutter analyze` must be clean AND the full
 - `modules/prayer/prayer_rules.dart`: `allPrayers` (fajr, dhuhr, asr, maghrib, isha, witr, qiyam), `fardPrayers`, `DayTimes`, and `prayerDayOf`. The prayer day runs Fajr to Fajr: before Fajr it is still yesterday, and without times the boundary is midnight.
 - `modules/prayer/prayer_module.dart`: `PrayerModule(repo, settings, timesFor)`. Its `closeDay` marks unticked fard (and witr, if enabled) as `owed`; on flagged days missing/open/owed become `menstrual` while `ada`/`qada` are kept (ADR-018). `setMenstrual(date,on)` applies the same rule immediately; unmark restores only `menstrual` boxes. `setAda` ticks and unticks, and unticking on a closed day makes the box `owed`.
 
-- `core/app.dart`: `App` (MaterialApp, 3-tab shell, l10n delegates from `material_ui`). `core/app_scope.dart`: `AppScope` (db, repo, settings, modules, start) and `StartWork` (serialized day check, then each `ModuleUi.onStart`).
+- `core/app.dart`: `App` (MaterialApp, 3-tab shell, l10n delegates from `material_ui`). `core/app_scope.dart`: `AppScope` (db, repo, settings, modules, start, files = `CsvFiles` seam, default `const CsvFiles()`, faked in tests via `pumpApp(files:)`) and `StartWork` (serialized day check, then each `ModuleUi.onStart`).
 - `core/module_ui.dart`: `ModuleUi` is the UI side of a tracker (name, itemName, todaySection, historyData, onStart, defaults). `core/ui/`: `theme.dart` (tokens, `AppColors`, bundled Rubik) and `item_row.dart`; module-agnostic.
 
 - `core/history/`: History screen (`history_screen.dart`, By days / By prayer), `day_color.dart` (`dayColor`, `owedSeries`), `grid_painter.dart` / `graph_painter.dart` (CustomPainter), `edit_day_sheet.dart` (modal edit of a closed day via `BoxRepo.setManual`, which clears the box's `qada_log` rows). `core/ui/l10n_dates.dart` holds the ARB date helpers.
+- `core/csv.dart`: pure Dart. `exportCsv` / strict `parseCsv(text, known)` (6-column ADR-010 header, whole file validated, `null` = invalid), `kMaxCsvBytes` (10 MB). `core/csv_actions.dart`: `CsvFiles` (share_plus `share`, file_picker `pick`), `readCapped` (streams and stops at the cap when the file size is unknown), `exportHistory` / `importHistory` (confirm, then `BoxRepo.replaceAll`, then `start.run()`; `lastChecked`/`firstDay` untouched). Known limit: a menstrual-flagged date with no box rows is not exported.
 
 Flow: UI -> `PrayerModule`/`BoxRepo` -> sqflite. Day rollover happens only through `runDayCheck`.
 
