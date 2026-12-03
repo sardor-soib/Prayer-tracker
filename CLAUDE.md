@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project
 Minimal Android prayer tracker (Flutter 3.50.1 / Dart 3.14.0; iOS later). Package `uz.prayertracker.prayer_tracker`. Tracks ada (on-time) and qada (missed/make-up) prayers, with prayer times (Aladhan API), reminders, home widget, CSV export/import, and languages en / uz (Latin) / ru. Future modules (fasting, reading) plug in via `TrackerModule`.
 
-Status: plan tasks 1-3 are done (core + prayer module logic); tasks 4-10 are pending. `lib/main.dart` and `test/widget_test.dart` are still the Flutter counter demo (replaced in Task 6), and `README.md` is template text. `buildModules()` in `lib/modules.dart` returns an empty list until Task 6 wires in `PrayerModule`.
+Status: plan tasks 1-6 are done (core, prayer logic, app shell, l10n, Today screen); tasks 7-10 are pending (History, Settings/setup, reminders, widget). History and Settings tabs are placeholders, and `README.md` is template text. `buildModules()` in `lib/modules.dart` returns `[PrayerModuleUi]`.
 
 ## Commands
 Flutter is not on PATH by default: `export PATH=$PATH:~/flutter/bin`
@@ -32,6 +32,9 @@ Project rule: before any APK build, `flutter analyze` must be clean AND the full
 - `core/dates.dart`: `ymd/parseYmd/addDays`. `parseYmd` returns noon to avoid DST edges.
 - `modules/prayer/prayer_rules.dart`: `allPrayers` (fajr, dhuhr, asr, maghrib, isha, witr, qiyam), `fardPrayers`, `DayTimes`, and `prayerDayOf`. The prayer day runs Fajr to Fajr: before Fajr it is still yesterday, and without times the boundary is midnight.
 - `modules/prayer/prayer_module.dart`: `PrayerModule(repo, settings, timesFor)`. Its `closeDay` marks unticked fard (and witr, if enabled) as `owed`; on flagged days missing/open/owed become `menstrual` while `ada`/`qada` are kept (ADR-018). `setMenstrual(date,on)` applies the same rule immediately; unmark restores only `menstrual` boxes. `setAda` ticks and unticks, and unticking on a closed day makes the box `owed`.
+
+- `core/app.dart`: `App` (MaterialApp, 3-tab shell, l10n delegates from `material_ui`). `core/app_scope.dart`: `AppScope` (db, repo, settings, modules, start) and `StartWork` (serialized day check, then each `ModuleUi.onStart`).
+- `core/module_ui.dart`: `ModuleUi` is the UI side of a tracker (name, todaySection, historyData, onStart, defaults). `core/ui/`: `theme.dart` (tokens, `AppColors`, bundled Rubik) and `item_row.dart`; module-agnostic.
 
 Flow: UI -> `PrayerModule`/`BoxRepo` -> sqflite. Day rollover happens only through `runDayCheck`.
 
