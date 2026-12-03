@@ -30,9 +30,21 @@ class CsvFiles {
     // FileType.any: Android MIME types of .csv vary, a custom filter can grey out valid files; parseCsv is the gate.
     final f = await FilePicker.pickFile(type: FileType.any);
     if (f == null) return null;
-    if ((await f.length() ?? 0) > kMaxCsvBytes) throw StateError('file too large');
-    return f.readAsBytes();
+    final n = await f.length();
+    if (n != null && n > kMaxCsvBytes) throw StateError('file too large');
+    // Some providers report no size: stream and stop at the cap so a huge file is never loaded (review W-1).
+    return readCapped(f.readAsByteStream(), kMaxCsvBytes);
   }
+}
+
+/// Collects [s] but throws as soon as more than [cap] bytes arrive.
+Future<Uint8List> readCapped(Stream<List<int>> s, int cap) async {
+  final b = BytesBuilder(copy: false);
+  await for (final chunk in s) {
+    b.add(chunk);
+    if (b.length > cap) throw StateError('file too large');
+  }
+  return b.takeBytes();
 }
 
 /// Share every module's history as one CSV (PLAN-006 D8). A dismissed share sheet is a normal result.

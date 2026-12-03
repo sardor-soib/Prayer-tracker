@@ -119,6 +119,23 @@ Future<void> menu(WidgetTester t, String item) async {
 }
 
 void main() {
+  // Review W-1 / NFR-002: a file with unknown size is streamed and rejected once past the cap, never fully loaded.
+  test('W-1 readCapped stops at the cap', () async {
+    var pulled = 0;
+    Stream<List<int>> chunks(int n) async* {
+      for (var i = 0; i < n; i++) {
+        pulled++;
+        yield List.filled(1024, 65);
+      }
+    }
+
+    expect((await readCapped(chunks(3), 3 * 1024)).length, 3 * 1024); // exactly the cap is fine
+    pulled = 0;
+    await expectLater(readCapped(chunks(1000), 4 * 1024), throwsStateError);
+    expect(pulled, 5); // stopped right after passing the cap
+    expect(await readCapped(const Stream.empty(), 10), isEmpty);
+  });
+
   setUpAll(useFfiNoIsolate);
 
   // FR-012.5 AC-1, NFR-006: the ⋮ menu is in both views, labelled, with a 48dp target.
