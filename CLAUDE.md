@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Project
 Minimal Android prayer tracker (Flutter 3.50.1 / Dart 3.14.0; iOS later). Package `uz.prayertracker.prayer_tracker`. Tracks ada (on-time) and qada (missed/make-up) prayers, with prayer times (Aladhan API), reminders, home widget, CSV export/import, and languages en / uz (Latin) / ru. Future modules (fasting, reading) plug in via `TrackerModule`.
 
-Status: plan tasks 1-7 are done (core, prayer logic, app shell, l10n, Today screen, History screen, CSV export/import); tasks 8-10 are pending (Settings/setup, reminders, widget). The History tab is real, with a ⋮ menu for CSV export/import; Settings entries for them come in task 9; the Settings tab is a placeholder, and `README.md` is template text. `buildModules()` in `lib/modules.dart` returns `[PrayerModuleUi]`.
+Status: plan tasks 1-8 are done (core, prayer logic, app shell, l10n, Today screen, History screen, CSV export/import, reminders); tasks 9-10 are pending (Settings/setup, widget). The History tab is real, with a ⋮ menu for CSV export/import; Settings entries for them, the reminders switch and the exact-alarm note come in task 9; the Settings tab is a placeholder, and `README.md` is template text. `buildModules()` in `lib/modules.dart` returns `[PrayerModuleUi]`.
 
 ## Commands
 Flutter is not on PATH by default: `export PATH=$PATH:~/flutter/bin`
@@ -35,6 +35,8 @@ Owner rule: while working, run only the tests for what changed; run the full sui
 - `modules/prayer/prayer_module.dart`: `PrayerModule(repo, settings, timesFor)`. Its `closeDay` marks unticked fard (and witr, if enabled) as `owed`; on flagged days missing/open/owed become `menstrual` while `ada`/`qada` are kept (ADR-018). `setMenstrual(date,on)` applies the same rule immediately; unmark restores only `menstrual` boxes. `setAda` ticks and unticks, and unticking on a closed day makes the box `owed`.
 
 - `core/app.dart`: `App` (MaterialApp, 3-tab shell, l10n delegates from `material_ui`). `core/app_scope.dart`: `AppScope` (db, repo, settings, modules, start, files = `CsvFiles` seam, default `const CsvFiles()`, faked in tests via `pumpApp(files:)`) and `StartWork` (serialized day check, then each `ModuleUi.onStart`).
+- `core/notifications.dart`: `Notifications` seam over flutter_local_notifications (static plugin; `_ready` init is lazy and reset on failure so the next run retries; schedules `TZDateTime.from(at, tz.UTC)`, no tz database; `cancelAll` cancels pending only). Tests use `FakeNotifications` via `pumpApp(notifications:)` (`test/helpers/pump.dart`).
+- `modules/prayer/reminders.dart`: pure `reminderPlan` (5 fard, after now, id = yyyyMMdd*10+index), `scheduleReminders` (cancel, cache-only times yesterday..+6, `askOnce`, exact else inexact, locale = `Settings.locale` else phone else en; never throws, logs error type only), `askOnce` (sets `remindersAsked` before asking). Wired from `PrayerModuleUi.onStart` after `times.refresh`. Manifest has the 3 reminder permissions and the plugin receivers; Gradle has desugaring and `compileSdk = 37`.
 - `core/module_ui.dart`: `ModuleUi` is the UI side of a tracker (name, itemName, todaySection, historyData, onStart, defaults). `core/ui/`: `theme.dart` (tokens, `AppColors`, bundled Rubik) and `item_row.dart`; module-agnostic.
 
 - `core/history/`: History screen (`history_screen.dart`, By days / By prayer), `day_color.dart` (`dayColor`, `owedSeries`), `grid_painter.dart` / `graph_painter.dart` (CustomPainter), `edit_day_sheet.dart` (modal edit of a closed day via `BoxRepo.setManual`, which clears the box's `qada_log` rows). `core/ui/l10n_dates.dart` holds the ARB date helpers.
@@ -51,7 +53,7 @@ Flow: UI -> `PrayerModule`/`BoxRepo` -> sqflite. Day rollover happens only throu
 - No state-management or chart packages. Use `ChangeNotifier` + `ListenableBuilder`, and `CustomPainter` for charts.
 
 ## Key dependencies
-sqflite (history DB), shared_preferences (settings), http (Aladhan API), geolocator (location), flutter_local_notifications + timezone + flutter_timezone (reminders), home_widget (Android widget), share_plus + file_picker (CSV export/import), intl + flutter_localizations (l10n). Dev: sqflite_common_ffi, flutter_lints.
+sqflite (history DB), shared_preferences (settings), http (Aladhan API), geolocator (location), flutter_local_notifications + timezone (reminders; flutter_timezone is declared but unused), home_widget (Android widget), share_plus + file_picker (CSV export/import), intl + flutter_localizations (l10n). Dev: sqflite_common_ffi, flutter_lints.
 
 ## Testing
 TDD. Tests use an in-memory sqflite DB via `test/helpers/db.dart` (`useFfi`, `memDb`). For `Settings`, call `SharedPreferences.setMockInitialValues`.
