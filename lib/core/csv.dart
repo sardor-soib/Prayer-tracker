@@ -24,7 +24,7 @@ final _states = BoxState.values.asNameMap();
 
 /// null = invalid (any rule in PLAN-006 D4). [known]: module id -> all item ids.
 ({List<Box> boxes, Set<String> menstrual})? parseCsv(String text, Map<String, Set<String>> known) {
-  if (text.startsWith('\uFEFF')) text = text.substring(1);
+  if (text.startsWith(String.fromCharCode(0xFEFF))) text = text.substring(1);
   final lines = text
       .split('\n')
       .map((l) => l.endsWith('\r') ? l.substring(0, l.length - 1) : l)
