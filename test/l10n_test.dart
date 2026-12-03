@@ -14,11 +14,11 @@ void main() {
   final en = arb('en'), uz = arb('uz'), ru = arb('ru');
   final all = {'en': en, 'uz': uz, 'ru': ru};
 
-  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 74 keys (PLAN-005 +34), every value a non-empty String.
+  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 84 keys (PLAN-005 +34, PLAN-006 +10), every value a non-empty String.
   test('T15 same key set in en/uz/ru', () {
     expect(keysOf(uz), keysOf(en));
     expect(keysOf(ru), keysOf(en));
-    expect(keysOf(en).length, 74);
+    expect(keysOf(en).length, 84);
     for (final e in all.entries) {
       expect(e.value['@@locale'], e.key);
       for (final k in keysOf(e.value)) {
@@ -118,6 +118,57 @@ void main() {
       'Bu kundagi qarz namozlar kulrang böladi. Öqilganlari qoladi.',
       'Долги этого дня станут серыми. Прочитанные останутся.',
     ],
+    // PLAN-006 OQ-2 (owner-approved 2026-12-03): CSV export/import.
+    'historyMenu': [
+      'Export or import',
+      'Eksport yoki import',
+      'Экспорт или импорт',
+    ],
+    'exportHistory': [
+      'Export history',
+      'Tarixni eksport qilish',
+      'Экспорт истории',
+    ],
+    'importHistory': [
+      'Import history',
+      'Tarixni import qilish',
+      'Импорт истории',
+    ],
+    'importConfirmTitle': [
+      'Replace history?',
+      'Tarix almaştirilsinmi?',
+      'Заменить историю?',
+    ],
+    'importConfirmBody': [
+      'This replaces your current history. This cannot be undone.',
+      'Bu joriy tarixingizni almaştiradi. Buni qaytarib bölmaydi.',
+      'Это заменит всю текущую историю. Отменить нельзя.',
+    ],
+    'importRecords': [
+      'Records in the file: {count}',
+      'Fayldagi yozuvlar: {count}',
+      'Записей в файле: {count}',
+    ],
+    'importReplace': [
+      'Replace history',
+      'Tarixni almaştirish',
+      'Заменить историю',
+    ],
+    'importDone': [
+      'History imported',
+      'Tarix import qilindi',
+      'История импортирована',
+    ],
+    'importInvalid': [
+      "This file can't be imported. Nothing was changed.",
+      'Bu faylni import qilib bölmaydi. Hech narsa özgarmadi.',
+      'Этот файл нельзя импортировать. Ничего не изменено.',
+    ],
+    'exportFailed': [
+      'Could not export history.',
+      'Tarixni eksport qilib bölmadi.',
+      'Не удалось экспортировать историю.',
+    ],
   };
   const shortMonths = {
     'en': [
@@ -169,6 +220,7 @@ void main() {
     'fullDate': ['{weekday}', '{day}', '{month}', '{year}'],
     'cellLabel': ['{date}', '{state}'],
     'cellLabelItem': ['{date}', '{item}', '{state}'],
+    'importRecords': ['{count}'],
   };
 
   test('T15 History keys: approved wording en/uz/ru', () {
@@ -218,6 +270,10 @@ void main() {
     expect((ph('fullDate')['day'] as Map)['type'], 'int');
     expect((ph('monthYear')['year'] as Map)['type'], 'String');
     expect((ph('graphMonthDelta')['delta'] as Map)['type'], 'String');
+    expect(
+      (ph('importRecords')['count'] as Map)['type'],
+      'int',
+    ); // PLAN-006 OQ-2
   });
 
   // NFR-007, D7 (new Latin alphabet): no apostrophe letters in the new uz values.

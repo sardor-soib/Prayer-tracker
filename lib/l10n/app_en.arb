@@ -159,5 +159,22 @@
     }
   },
   "menstruationDay": "Menstruation day",
-  "menstruationDayHint": "Owed prayers on this day turn grey. Prayed ones stay."
+  "menstruationDayHint": "Owed prayers on this day turn grey. Prayed ones stay.",
+  "historyMenu": "Export or import",
+  "exportHistory": "Export history",
+  "importHistory": "Import history",
+  "importConfirmTitle": "Replace history?",
+  "importConfirmBody": "This replaces your current history. This cannot be undone.",
+  "importRecords": "Records in the file: {count}",
+  "@importRecords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importReplace": "Replace history",
+  "importDone": "History imported",
+  "importInvalid": "This file can't be imported. Nothing was changed.",
+  "exportFailed": "Could not export history."
 }

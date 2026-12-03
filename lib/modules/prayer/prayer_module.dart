@@ -30,6 +30,9 @@ class PrayerModule implements TrackerModule {
       [for (final p in allPrayers) if ((p != 'witr' || s.witr) && (p != 'qiyam' || s.qiyam)) p];
 
   @override
+  Set<String> get allItems => allPrayers.toSet();
+
+  @override
   Set<String> qadaItems(Settings s) => {...fardPrayers, if (s.witr) 'witr'};
 
   @override

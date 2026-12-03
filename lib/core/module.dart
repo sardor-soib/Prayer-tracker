@@ -8,6 +8,9 @@ abstract class TrackerModule {
   /// Items shown, in order, given current settings.
   List<String> items(Settings s);
 
+  /// Every item id this module can store, regardless of settings (CSV import validation).
+  Set<String> get allItems;
+
   /// Items whose missed boxes become owed.
   Set<String> qadaItems(Settings s);
 

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'box_repo.dart';
+import 'csv_actions.dart';
 import 'day_check.dart';
 import 'module_ui.dart';
 import 'settings.dart';
@@ -15,6 +16,7 @@ class AppScope extends InheritedWidget {
     required this.settings,
     required this.modules,
     required this.start,
+    this.files = const CsvFiles(),
     required super.child,
   });
   final Database db;
@@ -22,6 +24,7 @@ class AppScope extends InheritedWidget {
   final Settings settings;
   final List<ModuleUi> modules;
   final StartWork start;
+  final CsvFiles files;
 
   static AppScope of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<AppScope>()!;
 

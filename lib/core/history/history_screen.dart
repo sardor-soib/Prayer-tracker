@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../app_scope.dart';
 import '../box.dart';
+import '../csv_actions.dart';
 import '../dates.dart';
 import '../module_ui.dart';
 import '../ui/l10n_dates.dart';
@@ -241,11 +242,34 @@ class _HistoryScreenState extends State<HistoryScreen> {
       children: [
         SizedBox(
           height: 56,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(l.tabHistory, style: tt.titleLarge),
+          child: Row(
+            children: [
+              Expanded(child: Text(l.tabHistory, style: tt.titleLarge)),
+              PopupMenuButton<bool>(
+                key: const Key('history-menu'),
+                icon: const Icon(Icons.more_vert),
+                tooltip: l.historyMenu,
+                onSelected: (import) async {
+                  if (!import) return exportHistory(context);
+                  await importHistory(context);
+                  if (mounted) _reload();
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    key: const Key('menu-export'),
+                    value: false,
+                    child: ListTile(leading: const Icon(Icons.download), title: Text(l.exportHistory)),
+                  ),
+                  PopupMenuItem(
+                    key: const Key('menu-import'),
+                    value: true,
+                    child: ListTile(leading: const Icon(Icons.upload), title: Text(l.importHistory)),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ), // trailing slot stays free for Export/Import (run 6)
+        ),
         SegmentedButton<bool>(
           expandedInsets: EdgeInsets.zero,
           segments: [

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:prayer_tracker/core/app.dart';
 import 'package:prayer_tracker/core/app_scope.dart';
 import 'package:prayer_tracker/core/box_repo.dart';
+import 'package:prayer_tracker/core/csv_actions.dart';
 import 'package:prayer_tracker/core/settings.dart';
 import 'package:prayer_tracker/modules.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_module.dart';
@@ -20,11 +21,13 @@ import 'db.dart';
 /// Pumps the real App with one Prayer module over an in-memory DB. [seed] runs before the first pump.
 /// Default clock 2026-12-01 14:00 (a Tuesday) without times: today = 2026-12-01, yesterday = 2026-11-30.
 /// The same clock feeds StartWork, so History's "today" is deterministic (PLAN-005 D4).
+/// [files] replaces the share sheet / file picker seam (PLAN-006 D2).
 Future<(PrayerModule, BoxRepo)> pumpApp(
   WidgetTester t, {
   Map<String, Object> prefs = const {},
   DayTimes? times,
   DateTime? now,
+  CsvFiles files = const CsvFiles(),
   Future<void> Function(PrayerModule m, BoxRepo repo)? seed,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -52,6 +55,7 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
       settings: settings,
       modules: [ui],
       start: StartWork(repo, settings, [ui], clock: clock),
+      files: files,
       child: const App(),
     ),
   );

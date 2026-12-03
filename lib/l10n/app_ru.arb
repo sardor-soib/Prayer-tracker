@@ -73,5 +73,15 @@
   "graphTitle": "Остаток каза",
   "graphMonthDelta": "{delta} за месяц",
   "menstruationDay": "День менструации",
-  "menstruationDayHint": "Долги этого дня станут серыми. Прочитанные останутся."
+  "menstruationDayHint": "Долги этого дня станут серыми. Прочитанные останутся.",
+  "historyMenu": "Экспорт или импорт",
+  "exportHistory": "Экспорт истории",
+  "importHistory": "Импорт истории",
+  "importConfirmTitle": "Заменить историю?",
+  "importConfirmBody": "Это заменит всю текущую историю. Отменить нельзя.",
+  "importRecords": "Записей в файле: {count}",
+  "importReplace": "Заменить историю",
+  "importDone": "История импортирована",
+  "importInvalid": "Этот файл нельзя импортировать. Ничего не изменено.",
+  "exportFailed": "Не удалось экспортировать историю."
 }

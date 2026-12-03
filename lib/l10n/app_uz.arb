@@ -73,5 +73,15 @@
   "graphTitle": "Qolgan qazo",
   "graphMonthDelta": "bu oy {delta}",
   "menstruationDay": "Hayz kuni",
-  "menstruationDayHint": "Bu kundagi qarz namozlar kulrang böladi. Öqilganlari qoladi."
+  "menstruationDayHint": "Bu kundagi qarz namozlar kulrang böladi. Öqilganlari qoladi.",
+  "historyMenu": "Eksport yoki import",
+  "exportHistory": "Tarixni eksport qilish",
+  "importHistory": "Tarixni import qilish",
+  "importConfirmTitle": "Tarix almaştirilsinmi?",
+  "importConfirmBody": "Bu joriy tarixingizni almaştiradi. Buni qaytarib bölmaydi.",
+  "importRecords": "Fayldagi yozuvlar: {count}",
+  "importReplace": "Tarixni almaştirish",
+  "importDone": "Tarix import qilindi",
+  "importInvalid": "Bu faylni import qilib bölmaydi. Hech narsa özgarmadi.",
+  "exportFailed": "Tarixni eksport qilib bölmadi."
 }

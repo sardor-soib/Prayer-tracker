@@ -103,6 +103,37 @@ void main() {
     expect(await repo.undoLastFill('prayer', 'fajr'), isFalse);
   });
 
+  // FR-017.2 AC-1, US-024 AC-2, NFR-002 AC-5 (failure injection): a failing replaceAll rolls back fully.
+  test(
+    'R1 replaceAll with a duplicate key throws and changes nothing',
+    () async {
+      await owe('fajr', ['2026-11-28', '2026-11-30']);
+      await repo.set('prayer', 'dhuhr', '2026-11-30', BoxState.ada);
+      await repo.fillLatestOwed('prayer', 'fajr');
+      await repo.setMenstrual('2026-11-29', true);
+      Future<List<List<Map<String, Object?>>>> snapshot() async => [
+        await db.query('box', orderBy: 'module, item, date'),
+        await db.query('qada_log', orderBy: 'id'),
+        await db.query('day', orderBy: 'date'),
+      ];
+      final before = await snapshot();
+      expect(before.map((t) => t.length), [3, 1, 1]);
+      const dup = Box('prayer', 'isha', '2026-10-01', BoxState.ada);
+      await expectLater(
+        repo.replaceAll(
+          [dup, const Box('prayer', 'isha', '2026-10-01', BoxState.owed)],
+          {'2026-10-02'},
+        ),
+        throwsA(isA<DatabaseException>()),
+      );
+      expect(await snapshot(), before);
+      expect(
+        await repo.undoLastFill('prayer', 'fajr'),
+        isTrue,
+      ); // log still usable
+    },
+  );
+
   Future<void> fillDay(String box, String at) =>
       db.update('qada_log', {'at': at}, where: 'box_date=?', whereArgs: [box]);
 
