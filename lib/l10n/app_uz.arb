@@ -83,5 +83,7 @@
   "importReplace": "Tarixni almaştirish",
   "importDone": "Tarix import qilindi",
   "importInvalid": "Bu faylni import qilib bölmaydi. Hech narsa özgarmadi.",
-  "exportFailed": "Tarixni eksport qilib bölmadi."
+  "exportFailed": "Tarixni eksport qilib bölmadi.",
+  "reminderBody": "Namoz vaqti kirdi",
+  "reminderChannel": "Namoz eslatmalari"
 }

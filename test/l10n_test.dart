@@ -14,11 +14,11 @@ void main() {
   final en = arb('en'), uz = arb('uz'), ru = arb('ru');
   final all = {'en': en, 'uz': uz, 'ru': ru};
 
-  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 84 keys (PLAN-005 +34, PLAN-006 +10), every value a non-empty String.
+  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 86 keys (PLAN-005 +34, PLAN-006 +10, PLAN-007 +2), every value a non-empty String.
   test('T15 same key set in en/uz/ru', () {
     expect(keysOf(uz), keysOf(en));
     expect(keysOf(ru), keysOf(en));
-    expect(keysOf(en).length, 84);
+    expect(keysOf(en).length, 86);
     for (final e in all.entries) {
       expect(e.value['@@locale'], e.key);
       for (final k in keysOf(e.value)) {
@@ -291,5 +291,36 @@ void main() {
     }
     // The guard itself catches an old-alphabet word.
     expect("o'qilgan".contains("'"), isTrue);
+  });
+
+  // NFR-007 AC-1/AC-2, FR-018, PLAN-007 OQ-1 (owner-approved 2026-12-03): reminder text per locale, new-alphabet uz.
+  test('L1 reminder keys: approved wording en/uz/ru', () {
+    const reminder = {
+      'reminderBody': [
+        'Prayer time has started',
+        'Namoz vaqti kirdi',
+        'Наступило время намаза',
+      ],
+      'reminderChannel': [
+        'Prayer reminders',
+        'Namoz eslatmalari',
+        'Напоминания о намазе',
+      ],
+    };
+    const locs = ['en', 'uz', 'ru'];
+    for (final e in reminder.entries) {
+      for (var i = 0; i < 3; i++) {
+        expect(all[locs[i]]![e.key], e.value[i], reason: '${locs[i]}.${e.key}');
+      }
+      final v = uz[e.key] as String;
+      expect(v, isNot(contains("'")), reason: e.key);
+      expect(v, isNot(contains('ʻ')), reason: e.key);
+      expect(v, isNot(contains('‘')), reason: e.key);
+      expect(
+        v,
+        isNot(matches(RegExp(r'\d'))),
+        reason: e.key,
+      ); // NFR-004: no counts on the lock screen
+    }
   });
 }

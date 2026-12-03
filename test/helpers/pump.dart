@@ -9,6 +9,7 @@ import 'package:prayer_tracker/core/app.dart';
 import 'package:prayer_tracker/core/app_scope.dart';
 import 'package:prayer_tracker/core/box_repo.dart';
 import 'package:prayer_tracker/core/csv_actions.dart';
+import 'package:prayer_tracker/core/notifications.dart';
 import 'package:prayer_tracker/core/settings.dart';
 import 'package:prayer_tracker/modules.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_module.dart';
@@ -22,12 +23,14 @@ import 'db.dart';
 /// Default clock 2026-12-01 14:00 (a Tuesday) without times: today = 2026-12-01, yesterday = 2026-11-30.
 /// The same clock feeds StartWork, so History's "today" is deterministic (PLAN-005 D4).
 /// [files] replaces the share sheet / file picker seam (PLAN-006 D2).
+/// [notifications] replaces the plugin seam; default a fresh [FakeNotifications] (PLAN-007 D2).
 Future<(PrayerModule, BoxRepo)> pumpApp(
   WidgetTester t, {
   Map<String, Object> prefs = const {},
   DayTimes? times,
   DateTime? now,
   CsvFiles files = const CsvFiles(),
+  Notifications? notifications,
   Future<void> Function(PrayerModule m, BoxRepo repo)? seed,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -46,7 +49,12 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
     (d) async => times?.date == d ? times : null,
   );
   DateTime clock() => now ?? DateTime(2026, 12, 1, 14);
-  final ui = PrayerModuleUi(module, timesRepo, clock: clock);
+  final ui = PrayerModuleUi(
+    module,
+    timesRepo,
+    clock: clock,
+    notifications: notifications ?? FakeNotifications(),
+  );
   if (seed != null) await seed(module, repo);
   await t.pumpWidget(
     AppScope(
@@ -61,6 +69,77 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
   );
   await t.pumpAndSettle();
   return (module, repo);
+}
+
+/// Records seam calls in order: 'cancel' | 'schedule' | 'askNotif' | 'askExact' (PLAN-007 D2, D11).
+/// [exact] = canScheduleExact; requestExact sets it to [grantExact] when not yet allowed.
+class FakeNotifications extends Notifications {
+  FakeNotifications({
+    this.exact = true,
+    this.error,
+    this.grantNotif = true,
+    this.grantExact = true,
+    this.askError,
+  });
+  bool exact;
+  final bool grantNotif, grantExact;
+  final Object? error, askError;
+  final calls = <String>[];
+  final scheduled =
+      <
+        ({
+          int id,
+          DateTime at,
+          String title,
+          String body,
+          String channel,
+          bool exact,
+        })
+      >[];
+
+  @override
+  Future<bool> canScheduleExact() async => exact;
+
+  @override
+  Future<void> cancelAll() async {
+    if (error != null) throw error!;
+    calls.add('cancel');
+    scheduled.clear();
+  }
+
+  @override
+  Future<void> schedule(
+    int id,
+    DateTime at,
+    String title,
+    String body,
+    String channel, {
+    required bool exact,
+  }) async {
+    calls.add('schedule');
+    scheduled.add((
+      id: id,
+      at: at,
+      title: title,
+      body: body,
+      channel: channel,
+      exact: exact,
+    ));
+  }
+
+  @override
+  Future<bool> requestNotifications() async {
+    calls.add('askNotif');
+    if (askError != null) throw askError!;
+    return grantNotif;
+  }
+
+  @override
+  Future<bool> requestExact() async {
+    calls.add('askExact');
+    if (!exact) exact = grantExact;
+    return exact;
+  }
 }
 
 Finder key(String k) => find.byKey(ValueKey(k));

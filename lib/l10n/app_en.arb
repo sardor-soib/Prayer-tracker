@@ -176,5 +176,7 @@
   "importReplace": "Replace history",
   "importDone": "History imported",
   "importInvalid": "This file can't be imported. Nothing was changed.",
-  "exportFailed": "Could not export history."
+  "exportFailed": "Could not export history.",
+  "reminderBody": "Prayer time has started",
+  "reminderChannel": "Prayer reminders"
 }

@@ -29,6 +29,8 @@ class Settings extends ChangeNotifier {
   Future<void> setFemale(bool v) => _set('female', v);
   bool get reminders => p.getBool('reminders') ?? true;
   Future<void> setReminders(bool v) => _set('reminders', v);
+  bool get remindersAsked => p.getBool('remindersAsked') ?? false;
+  Future<void> setRemindersAsked(bool v) => _set('remindersAsked', v);
   int? get method => p.getInt('method');
   Future<void> setMethod(int? v) => _set('method', v);
   int get school => p.getInt('school') ?? 1;
