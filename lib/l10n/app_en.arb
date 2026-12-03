@@ -59,5 +59,105 @@
   "month9": "September",
   "month10": "October",
   "month11": "November",
-  "month12": "December"
+  "month12": "December",
+  "viewByDays": "By days",
+  "viewByPrayer": "By prayer",
+  "legendAllOnTime": "All on time",
+  "legendSomeOwed": "Some owed",
+  "legendAllOwed": "All owed",
+  "stateOnTime": "On time",
+  "stateMadeUp": "Made up",
+  "stateOwed": "Owed",
+  "stateMenstrual": "Menstruation",
+  "stateNoRecord": "No record",
+  "stateToday": "Today",
+  "historyEarlier": "Earlier",
+  "historyLater": "Later",
+  "monthShort1": "Jan",
+  "monthShort2": "Feb",
+  "monthShort3": "Mar",
+  "monthShort4": "Apr",
+  "monthShort5": "May",
+  "monthShort6": "Jun",
+  "monthShort7": "Jul",
+  "monthShort8": "Aug",
+  "monthShort9": "Sep",
+  "monthShort10": "Oct",
+  "monthShort11": "Nov",
+  "monthShort12": "Dec",
+  "monthYear": "{month} {year}",
+  "@monthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "historyRange": "{start} – {end}",
+  "@historyRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "fullDate": "{weekday}, {day} {month} {year}",
+  "@fullDate": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "cellLabel": "{date}: {state}",
+  "@cellLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "cellLabelItem": "{date}, {item}: {state}",
+  "@cellLabelItem": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "graphTitle": "Qada left",
+  "graphMonthDelta": "{delta} this month",
+  "@graphMonthDelta": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "menstruationDay": "Menstruation day",
+  "menstruationDayHint": "Owed prayers on this day turn grey. Prayed ones stay."
 }

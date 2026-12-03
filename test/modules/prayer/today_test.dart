@@ -1,12 +1,7 @@
-import 'dart:io';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:prayer_tracker/core/app.dart';
-import 'package:prayer_tracker/core/app_scope.dart';
 import 'package:prayer_tracker/core/box.dart';
 import 'package:prayer_tracker/core/box_repo.dart';
 import 'package:prayer_tracker/core/settings.dart';
@@ -18,6 +13,7 @@ import 'package:prayer_tracker/modules/prayer/times.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/db.dart';
+import '../../helpers/pump.dart';
 
 /// Times fixture for 2026-12-01 (PLAN-004, T6/T18).
 final fixtureTimes = DayTimes(
@@ -31,73 +27,13 @@ final fixtureTimes = DayTimes(
   DateTime(2026, 12, 2, 3, 10),
 );
 
-/// Pumps the real App with one Prayer module over an in-memory DB. [seed] runs before the first pump.
-/// Default clock 2026-12-01 14:00 without times: today = 2026-12-01, yesterday = 2026-11-30.
-Future<(PrayerModule, BoxRepo)> pumpApp(
-  WidgetTester t, {
-  Map<String, Object> prefs = const {},
-  DayTimes? times,
-  DateTime? now,
-  Future<void> Function(PrayerModule m, BoxRepo repo)? seed,
-}) async {
-  SharedPreferences.setMockInitialValues(prefs);
-  final db = await memDb(moduleMigrations);
-  addTearDown(db.close);
-  final settings = Settings(await SharedPreferences.getInstance());
-  final repo = BoxRepo(db);
-  final timesRepo = TimesRepo(
-    db,
-    MockClient((_) async => http.Response('', 500)),
-    settings,
-  );
-  final module = PrayerModule(
-    repo,
-    settings,
-    (d) async => times?.date == d ? times : null,
-  );
-  final ui = PrayerModuleUi(
-    module,
-    timesRepo,
-    clock: () => now ?? DateTime(2026, 12, 1, 14),
-  );
-  if (seed != null) await seed(module, repo);
-  await t.pumpWidget(
-    AppScope(
-      db: db,
-      repo: repo,
-      settings: settings,
-      modules: [ui],
-      start: StartWork(repo, settings, [ui]),
-      child: const App(),
-    ),
-  );
-  await t.pumpAndSettle();
-  return (module, repo);
-}
-
-Finder key(String k) => find.byKey(ValueKey(k));
 Finder tickOf(String rowKey) =>
     find.descendant(of: key(rowKey), matching: find.byType(InkResponse));
-String textOf(WidgetTester t, String k) => t.widget<Text>(key(k)).data!;
-
-Future<void> tap(WidgetTester t, Finder f) async {
-  await t.ensureVisible(
-    f,
-  ); // the default 800x600 test view can put the switch below the fold
-  await t.tap(f);
-  await t.pumpAndSettle();
-}
 
 void main() {
   setUpAll(useFfiNoIsolate);
   // Real Rubik metrics for the fit test (the default test font is about twice as wide).
-  setUpAll(() async {
-    final l = FontLoader('Rubik');
-    for (final w in ['Regular', 'Medium', 'SemiBold']) {
-      l.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Rubik-$w.ttf').readAsBytesSync())));
-    }
-    await l.load();
-  });
+  setUpAll(loadRubik);
 
   // FR-011.1 AC-3, US-001 AC-1/AC-2: one tap ticks ada, a second tap unticks to open; qada untouched.
   testWidgets('T1 tap Asr -> ada; tap again -> open', (t) async {

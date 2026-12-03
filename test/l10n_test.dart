@@ -14,11 +14,11 @@ void main() {
   final en = arb('en'), uz = arb('uz'), ru = arb('ru');
   final all = {'en': en, 'uz': uz, 'ru': ru};
 
-  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 40 keys, every value a non-empty String.
+  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 74 keys (PLAN-005 +34), every value a non-empty String.
   test('T15 same key set in en/uz/ru', () {
     expect(keysOf(uz), keysOf(en));
     expect(keysOf(ru), keysOf(en));
-    expect(keysOf(en).length, 40);
+    expect(keysOf(en).length, 74);
     for (final e in all.entries) {
       expect(e.value['@@locale'], e.key);
       for (final k in keysOf(e.value)) {
@@ -89,5 +89,151 @@ void main() {
     expect(en['fajr'], 'Fajr');
     expect(en['qiyam'], 'Qiyam');
     expect(keysOf(en), isNot(contains('tahajjud')));
+  });
+
+  // NFR-007 AC-1/AC-2, PLAN-005 (owner-approved wording): History keys per locale.
+  const history = {
+    'viewByDays': ['By days', 'Kunlar böyiça', 'По дням'],
+    'viewByPrayer': ['By prayer', 'Namozlar böyiça', 'По намазам'],
+    'legendAllOnTime': ['All on time', 'Hammasi vaqtida', 'Все вовремя'],
+    'legendSomeOwed': ['Some owed', 'Qisman qarz', 'Есть долг'],
+    'legendAllOwed': ['All owed', 'Hammasi qarz', 'Всё в долг'],
+    'stateOnTime': ['On time', 'Vaqtida', 'Вовремя'],
+    'stateMadeUp': ['Made up', 'Qazo qilingan', 'Восполнено'],
+    'stateOwed': ['Owed', 'Qarz', 'Долг'],
+    'stateMenstrual': ['Menstruation', 'Hayz', 'Менструация'],
+    'stateNoRecord': ['No record', 'Yozuv yöq', 'Нет записи'],
+    'stateToday': ['Today', 'Bugun', 'Сегодня'],
+    'historyEarlier': ['Earlier', 'Oldinroq', 'Раньше'],
+    'historyLater': ['Later', 'Keyinroq', 'Позже'],
+    'graphTitle': ['Qada left', 'Qolgan qazo', 'Остаток каза'],
+    'graphMonthDelta': [
+      '{delta} this month',
+      'bu oy {delta}',
+      '{delta} за месяц',
+    ],
+    'menstruationDay': ['Menstruation day', 'Hayz kuni', 'День менструации'],
+    'menstruationDayHint': [
+      'Owed prayers on this day turn grey. Prayed ones stay.',
+      'Bu kundagi qarz namozlar kulrang böladi. Öqilganlari qoladi.',
+      'Долги этого дня станут серыми. Прочитанные останутся.',
+    ],
+  };
+  const shortMonths = {
+    'en': [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ],
+    'uz': [
+      'yan',
+      'fev',
+      'mar',
+      'apr',
+      'may',
+      'iyn',
+      'iyl',
+      'avg',
+      'sen',
+      'okt',
+      'noy',
+      'dek',
+    ],
+    'ru': [
+      'янв',
+      'фев',
+      'мар',
+      'апр',
+      'май',
+      'июн',
+      'июл',
+      'авг',
+      'сен',
+      'окт',
+      'ноя',
+      'дек',
+    ],
+  };
+  const patterns = {
+    'monthYear': ['{month}', '{year}'],
+    'historyRange': ['{start}', '{end}'],
+    'fullDate': ['{weekday}', '{day}', '{month}', '{year}'],
+    'cellLabel': ['{date}', '{state}'],
+    'cellLabelItem': ['{date}', '{item}', '{state}'],
+  };
+
+  test('T15 History keys: approved wording en/uz/ru', () {
+    const locs = ['en', 'uz', 'ru'];
+    for (final e in history.entries) {
+      for (var i = 0; i < 3; i++) {
+        expect(all[locs[i]]![e.key], e.value[i], reason: '${locs[i]}.${e.key}');
+      }
+    }
+    for (final e in shortMonths.entries) {
+      for (var m = 1; m <= 12; m++) {
+        expect(
+          all[e.key]!['monthShort$m'],
+          e.value[m - 1],
+          reason: '${e.key}.monthShort$m',
+        );
+      }
+      expect(all[e.key]!.containsKey('monthShort13'), isFalse);
+      expect(all[e.key]!.containsKey('monthShort0'), isFalse);
+    }
+    expect(en['monthYear'], '{month} {year}');
+    expect(en['historyRange'], '{start} – {end}');
+    expect(en['fullDate'], '{weekday}, {day} {month} {year}');
+    expect(en['cellLabel'], '{date}: {state}');
+    expect(en['cellLabelItem'], '{date}, {item}: {state}');
+    for (final loc in locs) {
+      for (final p in patterns.entries) {
+        for (final ph in p.value) {
+          expect(
+            all[loc]![p.key] as String,
+            contains(ph),
+            reason: '$loc.${p.key} $ph',
+          );
+        }
+      }
+      expect(
+        all[loc]!['graphMonthDelta'] as String,
+        contains('{delta}'),
+        reason: loc,
+      );
+    }
+    // year is a String placeholder: no "2,026" grouping.
+    Map<String, dynamic> ph(String k) =>
+        (en['@$k'] as Map<String, dynamic>)['placeholders']
+            as Map<String, dynamic>;
+    expect((ph('fullDate')['year'] as Map)['type'], 'String');
+    expect((ph('fullDate')['day'] as Map)['type'], 'int');
+    expect((ph('monthYear')['year'] as Map)['type'], 'String');
+    expect((ph('graphMonthDelta')['delta'] as Map)['type'], 'String');
+  });
+
+  // NFR-007, D7 (new Latin alphabet): no apostrophe letters in the new uz values.
+  test('T15 uz History values use the new alphabet', () {
+    final keys = [
+      ...history.keys,
+      for (var m = 1; m <= 12; m++) 'monthShort$m',
+      ...patterns.keys,
+    ];
+    for (final k in keys) {
+      final v = uz[k] as String;
+      expect(v, isNot(contains("'")), reason: k);
+      expect(v, isNot(contains('ʻ')), reason: k); // ʻ
+      expect(v, isNot(contains('‘')), reason: k);
+    }
+    // The guard itself catches an old-alphabet word.
+    expect("o'qilgan".contains("'"), isTrue);
   });
 }

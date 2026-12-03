@@ -60,6 +60,7 @@ class PrayerModule implements TrackerModule {
   /// Mark or unmark a menstrual day (ADR-018 B): missing/open/owed obligatory boxes become menstrual,
   /// ada/qada are kept; unmark turns only menstrual boxes back to owed (closed day) or open.
   /// Uses every qada-able prayer, not only enabled ones, so toggling Witr between mark and unmark loses nothing.
+  @override
   Future<void> setMenstrual(String date, bool on) => repo.setMenstrual(date, on,
       module: id, items: const [...fardPrayers, 'witr'], restore: isClosed(date) ? BoxState.owed : BoxState.open);
 

@@ -17,6 +17,9 @@ class PrayerModuleUi extends ModuleUi {
   String name(BuildContext c) => AppLocalizations.of(c).modulePrayer;
 
   @override
+  String itemName(BuildContext c, String item) => prayerName(AppLocalizations.of(c), item);
+
+  @override
   Widget todaySection(BuildContext c) => PrayerTodaySection(module: module, clock: clock);
 
   @override

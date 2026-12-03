@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_scope.dart';
 import '../../core/box.dart';
 import '../../core/dates.dart';
+import '../../core/ui/l10n_dates.dart';
 import '../../core/ui/item_row.dart';
 import '../../core/ui/theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -20,15 +21,6 @@ String prayerName(AppLocalizations l, String item) => switch (item) {
       'qiyam' => l.qiyam,
       _ => item,
     };
-
-/// Header date from ARB only (new-alphabet uz; intl's uz data uses the old spelling).
-String headerDate(AppLocalizations l, DateTime d) => l.headerDate(
-    [l.weekday1, l.weekday2, l.weekday3, l.weekday4, l.weekday5, l.weekday6, l.weekday7][d.weekday - 1],
-    d.day,
-    [
-      l.month1, l.month2, l.month3, l.month4, l.month5, l.month6, //
-      l.month7, l.month8, l.month9, l.month10, l.month11, l.month12,
-    ][d.month - 1]);
 
 class _Day {
   const _Day(this.today, this.yesterday, this.times, this.states, this.owed, this.qada, this.menstrual);

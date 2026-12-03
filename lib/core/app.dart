@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'app_scope.dart';
+import 'history/history_screen.dart';
 import 'ui/theme.dart';
 
 /// Root widget. Material localizations come from material_ui, not flutter_localizations (its
@@ -53,7 +54,9 @@ class _ShellState extends State<_Shell> {
                   children: [for (final m in AppScope.of(context).modules) m.todaySection(context)],
                 ),
               )
-            : Center(child: Text(l.comingSoon)), // History (Task 7), Settings (Task 9)
+            : _tab == 1
+                ? const HistoryScreen()
+                : Center(child: Text(l.comingSoon)), // Settings (Task 9)
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,

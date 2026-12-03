@@ -16,4 +16,7 @@ abstract class TrackerModule {
 
   /// Finalize a past day: unticked qada items become owed.
   Future<void> closeDay(String date, BoxRepo repo, Settings s);
+
+  /// Mark or unmark [date] as menstrual and apply the module's box rule (ADR-018).
+  Future<void> setMenstrual(String date, bool on);
 }

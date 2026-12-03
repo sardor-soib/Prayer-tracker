@@ -9,6 +9,9 @@ abstract class ModuleUi {
 
   /// Localized display name.
   String name(BuildContext c);
+
+  /// Localized name of one item (history tabs, labels, edit sheet).
+  String itemName(BuildContext c, String item) => item;
   Widget todaySection(BuildContext c);
   Future<HistoryData> historyData(String from, String to);
   Widget? settingsSection(BuildContext c) => null;

@@ -59,6 +59,36 @@ class BoxRepo {
       .map(Box.fromRow)
       .toList();
 
+  /// Per item and date: +n boxes that are or were owed (owed or qada, at the box date),
+  /// -n qada boxes at the day they were filled (latest qada_log.at, else the box date). Feeds owedSeries.
+  Future<Map<String, Map<String, int>>> owedDeltas(String module) async {
+    final out = <String, Map<String, int>>{};
+    void add(List<Map<String, Object?>> rows, int sign) {
+      for (final r in rows) {
+        final m = out.putIfAbsent(r['item'] as String, () => {});
+        m.update(r['d'] as String, (v) => v + sign * (r['n'] as int), ifAbsent: () => sign * (r['n'] as int));
+      }
+    }
+
+    add(
+        await db.rawQuery(
+            "SELECT item, date d, COUNT(*) n FROM box WHERE module=? AND state IN ('owed','qada') GROUP BY item, date",
+            [module]),
+        1);
+    add(
+        await db.rawQuery(
+            'SELECT item, d, COUNT(*) n FROM (SELECT b.item, MAX(b.date, COALESCE(MAX(substr(l.at,1,10)), b.date)) d '
+            'FROM box b LEFT JOIN qada_log l ON l.module=b.module AND l.item=b.item AND l.box_date=b.date '
+            "WHERE b.module=? AND b.state='qada' GROUP BY b.item, b.date) GROUP BY item, d",
+            [module]),
+        -1);
+    for (final m in out.values) {
+      m.removeWhere((_, v) => v == 0);
+    }
+    out.removeWhere((_, m) => m.isEmpty);
+    return out;
+  }
+
   /// Flags or unflags [date]. With [items], also moves those [module] boxes in the same transaction
   /// (ADR-018 B): on -> missing/open/owed become menstrual (ada/qada kept); off -> menstrual become [restore].
   Future<void> setMenstrual(String date, bool on,

@@ -1,0 +1,86 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:prayer_tracker/core/app.dart';
+import 'package:prayer_tracker/core/app_scope.dart';
+import 'package:prayer_tracker/core/box_repo.dart';
+import 'package:prayer_tracker/core/settings.dart';
+import 'package:prayer_tracker/modules.dart';
+import 'package:prayer_tracker/modules/prayer/prayer_module.dart';
+import 'package:prayer_tracker/modules/prayer/prayer_ui.dart';
+import 'package:prayer_tracker/modules/prayer/times.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'db.dart';
+
+/// Pumps the real App with one Prayer module over an in-memory DB. [seed] runs before the first pump.
+/// Default clock 2026-12-01 14:00 (a Tuesday) without times: today = 2026-12-01, yesterday = 2026-11-30.
+/// The same clock feeds StartWork, so History's "today" is deterministic (PLAN-005 D4).
+Future<(PrayerModule, BoxRepo)> pumpApp(
+  WidgetTester t, {
+  Map<String, Object> prefs = const {},
+  DayTimes? times,
+  DateTime? now,
+  Future<void> Function(PrayerModule m, BoxRepo repo)? seed,
+}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  final db = await memDb(moduleMigrations);
+  addTearDown(db.close);
+  final settings = Settings(await SharedPreferences.getInstance());
+  final repo = BoxRepo(db);
+  final timesRepo = TimesRepo(
+    db,
+    MockClient((_) async => http.Response('', 500)),
+    settings,
+  );
+  final module = PrayerModule(
+    repo,
+    settings,
+    (d) async => times?.date == d ? times : null,
+  );
+  DateTime clock() => now ?? DateTime(2026, 12, 1, 14);
+  final ui = PrayerModuleUi(module, timesRepo, clock: clock);
+  if (seed != null) await seed(module, repo);
+  await t.pumpWidget(
+    AppScope(
+      db: db,
+      repo: repo,
+      settings: settings,
+      modules: [ui],
+      start: StartWork(repo, settings, [ui], clock: clock),
+      child: const App(),
+    ),
+  );
+  await t.pumpAndSettle();
+  return (module, repo);
+}
+
+Finder key(String k) => find.byKey(ValueKey(k));
+String textOf(WidgetTester t, String k) => t.widget<Text>(key(k)).data!;
+
+Future<void> tap(WidgetTester t, Finder f) async {
+  await t.ensureVisible(
+    f,
+  ); // the default 800x600 test view can put the switch below the fold
+  await t.tap(f);
+  await t.pumpAndSettle();
+}
+
+/// Real Rubik metrics for fit tests (the default test font is about twice as wide). Use in setUpAll.
+Future<void> loadRubik() async {
+  final l = FontLoader('Rubik');
+  for (final w in ['Regular', 'Medium', 'SemiBold']) {
+    l.addFont(
+      Future.value(
+        ByteData.sublistView(
+          File('assets/fonts/Rubik-$w.ttf').readAsBytesSync(),
+        ),
+      ),
+    );
+  }
+  await l.load();
+}
