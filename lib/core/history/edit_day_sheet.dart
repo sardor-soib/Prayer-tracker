@@ -104,7 +104,7 @@ class _EditDayState extends State<_EditDay> {
                     PopupMenuButton<BoxState>(
                       key: ValueKey('edit-$i'),
                       tooltip: widget.m.itemName(context, i),
-                      onSelected: (st) => _write(scope.repo.set(mod.id, i, widget.date, st)),
+                      onSelected: (st) => _write(scope.repo.setManual(mod.id, i, widget.date, st)),
                       itemBuilder: (_) => [
                         for (final e in choices.entries)
                           PopupMenuItem(key: ValueKey('state-${e.key.name}'), value: e.key, child: Text(e.value)),

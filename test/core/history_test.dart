@@ -560,6 +560,109 @@ void main() {
     }
   });
 
+  // NFR-004 / plan Security + W-2: the error view offers a retry button that recovers once the cause is gone.
+  testWidgets('History load error: retry button recovers', (t) async {
+    final (_, repo) = await pumpApp(
+      t,
+      prefs: {'lastChecked.prayer': '2026-11-30'},
+      seed: (m, r) => r.set('prayer', 'fajr', '2026-11-30', BoxState.ada),
+    );
+    // A missing table makes every load query fail; renaming it back removes the cause.
+    await repo.db.execute('ALTER TABLE box RENAME TO box_hidden');
+    await openHistory(t);
+    expect(t.takeException(), isNull);
+    expect(gridF, findsNothing);
+    final retry = find.byIcon(Icons.refresh);
+    expect(retry, findsOneWidget);
+    final tip = MaterialLocalizations.of(t.element(retry))
+        .refreshIndicatorSemanticLabel;
+    expect(find.byTooltip(tip), findsOneWidget);
+    for (final s in ['Exception', 'box_hidden', 'no such table', 'SELECT']) {
+      expect(find.textContaining(s), findsNothing, reason: s);
+    }
+
+    // Failure path: retrying while the cause persists stays on the error view, no crash.
+    await tap(t, retry);
+    expect(t.takeException(), isNull);
+    expect(gridF, findsNothing);
+    expect(retry, findsOneWidget);
+
+    await repo.db.execute('ALTER TABLE box_hidden RENAME TO box');
+    await tap(t, retry);
+    expect(t.takeException(), isNull);
+    expect(retry, findsNothing);
+    expect(gridF, findsOneWidget);
+    expect(
+      labels(t)[idx('2026-11-30')],
+      'Monday, 30 November 2026: All on time',
+    );
+  });
+
+  // D7 / W-1: a manual edit to Owed drops the fill's qada_log row; Today's undo cannot revert it.
+  testWidgets('W-1 sheet edit after a fill: Owed is not undone', (t) async {
+    final (_, repo) = await pumpHistory(
+      t,
+      seed: (m, r) async {
+        await r.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
+        await fill(r, 'fajr', 1); // Today's tap: logs a fill
+      },
+    );
+    expect(await repo.db.query('qada_log'), hasLength(1));
+    await tapCell(t, idx('2026-11-30'));
+    await tap(t, key('edit-fajr'));
+    await tap(t, key('state-owed'));
+    expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.owed);
+    expect(
+      await repo.db.query(
+        'qada_log',
+        where: 'module=? AND item=? AND box_date=?',
+        whereArgs: ['prayer', 'fajr', '2026-11-30'],
+      ),
+      isEmpty,
+    );
+    expect(await repo.undoLastFill('prayer', 'fajr'), isFalse);
+    expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.owed);
+  });
+
+  // D7 / W-1: fill, then Owed and Made up via the sheet -> no log row, undo leaves it qada,
+  // and owedDeltas dates the make-up at the box date (net zero), not at the old fill.
+  testWidgets('W-1 sheet Owed then Made up after a fill: not undone', (
+    t,
+  ) async {
+    final (_, repo) = await pumpHistory(
+      t,
+      seed: (m, r) async {
+        await r.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
+        await fill(r, 'fajr', 1);
+        await r.db.update('qada_log', {'at': '2026-12-01T09:00:00'});
+      },
+    );
+    // Precondition: the fill is dated 2026-12-01 in owedDeltas.
+    expect((await repo.owedDeltas('prayer'))['fajr'], {
+      '2026-11-30': 1,
+      '2026-12-01': -1,
+    });
+    await tapCell(t, idx('2026-11-30'));
+    await tap(t, key('edit-fajr'));
+    await tap(t, key('state-owed'));
+    await tap(t, key('edit-fajr'));
+    await tap(t, key('state-qada'));
+    expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.qada);
+    expect(
+      await repo.db.query(
+        'qada_log',
+        where: 'module=? AND item=? AND box_date=?',
+        whereArgs: ['prayer', 'fajr', '2026-11-30'],
+      ),
+      isEmpty,
+    );
+    expect(await repo.owedDeltas('prayer'), isNot(contains('fajr')));
+    expect(await repo.undoLastFill('prayer', 'fajr'), isFalse);
+    expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.qada);
+    await closeSheet(t);
+    expect(series(t).last, 0);
+  });
+
   // NFR-005 (owner 360x760 target): no overflow; graph above the NavigationBar; 48dp controls.
   const byPrayerText = {
     'en': 'By prayer',

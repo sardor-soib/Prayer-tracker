@@ -11,6 +11,13 @@ class BoxRepo {
       db.insert('box', Box(module, item, date, s, generated: generated).toRow(),
           conflictAlgorithm: ConflictAlgorithm.replace);
 
+  /// Manual edit (History sheet, PLAN-005 D7): writes [s] and drops the box's qada_log rows,
+  /// so undoLastFill never reverts it and owedDeltas dates it by the box date.
+  Future<void> setManual(String module, String item, String date, BoxState s) => db.transaction((tx) async {
+        await tx.delete('qada_log', where: 'module=? AND item=? AND box_date=?', whereArgs: [module, item, date]);
+        await tx.insert('box', Box(module, item, date, s).toRow(), conflictAlgorithm: ConflictAlgorithm.replace);
+      });
+
   Future<BoxState?> get(String module, String item, String date) async {
     final r = await db.query('box',
         columns: ['state'], where: 'module=? AND item=? AND date=?', whereArgs: [module, item, date]);
