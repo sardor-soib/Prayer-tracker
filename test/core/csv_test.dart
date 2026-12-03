@@ -11,6 +11,7 @@ final known = {'prayer': allPrayers.toSet()};
 
 String csvOf(List<String> rows) => '${[csvHeader, ...rows].join('\n')}\n';
 const ok = 'prayer,2026-11-30,fajr,ada,0,0';
+final bom = String.fromCharCode(0xFEFF);
 
 /// [years] x 7 items ending 2026-11-30, states cycling, every 10th day flagged.
 ({List<Box> boxes, Set<String> menstrual}) big(int years) {
@@ -202,7 +203,7 @@ void main() {
   test('C8 empty text -> null; header only -> empty result', () {
     expect(parseCsv('', known), isNull);
     expect(parseCsv('\n  \n', known), isNull);
-    expect(parseCsv('﻿', known), isNull);
+    expect(parseCsv(bom, known), isNull);
     for (final t in ['$csvHeader\n', csvHeader, '$csvHeader\r\n\n']) {
       final p = parseCsv(t, known);
       expect(p, isNotNull, reason: t);
@@ -232,13 +233,13 @@ void main() {
   // Risk "Excel round trip": BOM, CRLF and a trailing blank line are tolerated.
   test('C10 BOM, CRLF and trailing blank line parse equal', () {
     final plain = exportCsv(b, m);
-    final dirty = '﻿${plain.replaceAll('\n', '\r\n')}\r\n\n';
+    final dirty = '$bom${plain.replaceAll('\n', '\r\n')}\r\n\n';
     final a = parseCsv(plain, known)!, c = parseCsv(dirty, known);
     expect(c, isNotNull);
     expect(c!.boxes, a.boxes);
     expect(c.menstrual, a.menstrual);
     // Only one leading BOM is stripped.
-    expect(parseCsv('﻿﻿$plain', known), isNull);
+    expect(parseCsv('$bom$bom$plain', known), isNull);
   });
 
   // NFR-001 smoke, D10: 20 years round trip; 50 years stays under the 10 MB cap.
