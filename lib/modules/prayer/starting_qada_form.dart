@@ -255,7 +255,11 @@ class _StartingQadaFormState extends State<StartingQadaForm> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Row(
+          // Wraps to two lines when Skip + Confirm do not fit (long ru labels at a large font scale).
+          child: OverflowBar(
+            alignment: widget.redo ? MainAxisAlignment.end : MainAxisAlignment.spaceBetween,
+            overflowAlignment: OverflowBarAlignment.end,
+            overflowSpacing: 8,
             children: [
               if (!widget.redo)
                 TextButton(
@@ -263,15 +267,19 @@ class _StartingQadaFormState extends State<StartingQadaForm> {
                   onPressed: _busy ? null : widget.onDone,
                   child: Text(l.startingSkip),
                 ),
-              const Spacer(),
-              if (_busy) ...[
-                const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-                const SizedBox(width: 16),
-              ],
-              FilledButton(
-                key: const ValueKey('starting-confirm'),
-                onPressed: owed == null || _busy ? null : () => _confirm(owed),
-                child: Text(l.startingConfirm),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_busy) ...[
+                    const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+                    const SizedBox(width: 16),
+                  ],
+                  FilledButton(
+                    key: const ValueKey('starting-confirm'),
+                    onPressed: owed == null || _busy ? null : () => _confirm(owed),
+                    child: Text(l.startingConfirm),
+                  ),
+                ],
               ),
             ],
           ),

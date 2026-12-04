@@ -24,11 +24,12 @@ abstract class ModuleUi {
   Future<void> onStart(DateTime now) async {}
 }
 
+/// One first-run step (CS-013, PLAN-008 D3). The step owns its Next button and calls [build]'s `next` when done.
 class SetupStep {
   final String id;
-  final WidgetBuilder build;
-  final Future<bool> Function() isComplete;
-  const SetupStep(this.id, this.build, this.isComplete);
+  final String Function(BuildContext c) title;
+  final Widget Function(BuildContext c, VoidCallback next) build;
+  const SetupStep(this.id, this.title, this.build);
 }
 
 class HistoryData {

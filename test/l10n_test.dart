@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prayer_tracker/l10n/app_localizations.dart';
+import 'package:prayer_tracker/modules/prayer/prayer_settings.dart';
 
 Map<String, dynamic> arb(String loc) =>
     jsonDecode(File('lib/l10n/app_$loc.arb').readAsStringSync())
@@ -18,7 +21,7 @@ void main() {
   test('T15 same key set in en/uz/ru', () {
     expect(keysOf(uz), keysOf(en));
     expect(keysOf(ru), keysOf(en));
-    expect(keysOf(en).length, 103);
+    expect(keysOf(en).length, 147);
     for (final e in all.entries) {
       expect(e.value['@@locale'], e.key);
       for (final k in keysOf(e.value)) {
@@ -322,5 +325,110 @@ void main() {
         reason: e.key,
       ); // NFR-004: no counts on the lock screen
     }
+  });
+
+  // NFR-007 AC-1/AC-2, FR-018, PLAN-008 OQ-1 (owner-approved 2026-12-03): Step 2 keys per locale.
+  // The Step 3 half of L2 (remindersInexact, notificationsOff, no comingSoon) lands with Step 3.
+  test('L2 setup keys: approved wording en/uz/ru', () {
+    const keys = {
+      'location': ['Location', 'Joylaşuv', 'Местоположение'],
+      'setupNext': ['Next', 'Keyingi', 'Далее'],
+      'locationUseGps': [
+        'Use my location',
+        'Joylaşuvimni aniqlaş',
+        'Определить автоматически',
+      ],
+      'locationFailed': [
+        "Couldn't get your location. Type your city and country instead.",
+        'Joylaşuvni aniqlab bölmadi. Şahar va mamlakatni yozing.',
+        'Не удалось определить местоположение. Введите город и страну.',
+      ],
+      'locationPrivacy': [
+        'To get prayer times, only your city or approximate location (about 1 km) is sent to api.aladhan.com. Nothing else leaves your phone.',
+        'Namoz vaqtlarini olish uçun api.aladhan.com ga faqat şahringiz yoki taxminiy joylaşuvingiz (taxminan 1 km) yuboriladi. Boşqa hech narsa telefoningizdan çiqmaydi.',
+        'Чтобы получить время намаза, на api.aladhan.com отправляется только город или примерное местоположение (около 1 км). Больше ничего не покидает телефон.',
+      ],
+      'method': ['Calculation method', 'Hisoblaş usuli', 'Метод расчёта'],
+      'schoolStandard': [
+        "Standard (Shafi'i, Maliki, Hanbali)",
+        'Standart (Şofeiy, Molikiy, Hanbaliy)',
+        'Стандартный (шафиитский, маликитский, ханбалитский)',
+      ],
+      'genderFemale': ['Woman', 'Ayol', 'Женщина'],
+      'extraPrayers': [
+        'Extra prayers',
+        'Qöşimça namozlar',
+        'Дополнительные намазы',
+      ],
+      'languagePhone': ['Phone language', 'Telefon tili', 'Язык телефона'],
+      'startingPreview': [
+        '{prayer}: {n} owed',
+        '{prayer}: {n} ta qazo',
+        '{prayer}: долг {n}',
+      ],
+    };
+    const locs = ['en', 'uz', 'ru'];
+    for (final e in keys.entries) {
+      for (var i = 0; i < 3; i++) {
+        expect(all[locs[i]]![e.key], e.value[i], reason: '${locs[i]}.${e.key}');
+      }
+    }
+    // OQ-2 B, D12: language names are endonyms, identical in all three files.
+    const endonyms = {
+      'langEn': 'English',
+      'langUz': 'Özbekça',
+      'langRu': 'Русский',
+    };
+    for (final e in endonyms.entries) {
+      for (final loc in locs) {
+        expect(all[loc]![e.key], e.value, reason: '$loc.${e.key}');
+      }
+    }
+    for (final loc in locs) {
+      for (final ph in ['{prayer}', '{n}']) {
+        expect(all[loc]!['startingPreview'], contains(ph), reason: '$loc $ph');
+      }
+    }
+    // New alphabet: no apostrophe letters in any uz value (schoolStandard en keeps Shafi'i).
+    for (final k in keysOf(uz)) {
+      final v = uz[k] as String;
+      expect(v, isNot(contains("'")), reason: k);
+      expect(v, isNot(contains('ʻ')), reason: k);
+      expect(v, isNot(contains('‘')), reason: k);
+    }
+  });
+
+  // Owner OQ-4 B, NFR-007, FR-018.1, FR-009.2 AC-1: every Aladhan method (23 ids, no 6, no 99)
+  // has a real name in en/uz/ru, and the ARBs hold exactly those method keys.
+  test('L3 method names cover kAladhanMethods in every locale', () {
+    expect(kAladhanMethods, hasLength(23));
+    expect(kAladhanMethods, isNot(contains(6)));
+    expect(kAladhanMethods, isNot(contains(99)));
+    final want = {for (final id in kAladhanMethods) 'method$id'};
+    final methodKey = RegExp(r'^method\d+$');
+    for (final loc in ['en', 'uz', 'ru']) {
+      final l = lookupAppLocalizations(Locale(loc));
+      for (final id in kAladhanMethods) {
+        final name = methodName(l, id);
+        expect(name.trim(), isNotEmpty, reason: '$loc $id');
+        expect(name, isNot('$id'), reason: '$loc $id');
+        expect(name, all[loc]!['method$id'], reason: '$loc $id');
+      }
+      expect(
+        keysOf(all[loc]!).where(methodKey.hasMatch).toSet(),
+        want,
+        reason: loc,
+      );
+      // Failure path: an id outside the list falls back to the plain number.
+      expect(methodName(l, 99), '99');
+      expect(methodName(l, 6), '6');
+    }
+    // A sample of the approved names (OQ-1).
+    expect(en['method3'], 'Muslim World League');
+    expect(uz['method3'], 'Musulmon olami ligasi');
+    expect(ru['method3'], 'Всемирная исламская лига');
+    expect(en['method14'], 'Spiritual Administration of Muslims of Russia');
+    expect(uz['method13'], 'Diyanet, Turkiya');
+    expect(ru['method23'], 'Министерство вакфов, Иордания');
   });
 }

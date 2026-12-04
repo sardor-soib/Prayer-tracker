@@ -12,6 +12,7 @@ import 'package:prayer_tracker/core/csv_actions.dart';
 import 'package:prayer_tracker/core/notifications.dart';
 import 'package:prayer_tracker/core/settings.dart';
 import 'package:prayer_tracker/modules.dart';
+import 'package:prayer_tracker/modules/prayer/locator.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_module.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_ui.dart';
 import 'package:prayer_tracker/modules/prayer/times.dart';
@@ -24,6 +25,8 @@ import 'db.dart';
 /// The same clock feeds StartWork, so History's "today" is deterministic (PLAN-005 D4).
 /// [files] replaces the share sheet / file picker seam (PLAN-006 D2).
 /// [notifications] replaces the plugin seam; default a fresh [FakeNotifications] (PLAN-007 D2).
+/// [prefs] are merged over `setupDone: true`; pass `{'setupDone': false}` for the setup flow (PLAN-008).
+/// [locator] defaults to a [FakeLocator] with no fix; [client] defaults to a MockClient answering 500.
 Future<(PrayerModule, BoxRepo)> pumpApp(
   WidgetTester t, {
   Map<String, Object> prefs = const {},
@@ -31,16 +34,18 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
   DateTime? now,
   CsvFiles files = const CsvFiles(),
   Notifications? notifications,
+  Locator? locator,
+  http.Client? client,
   Future<void> Function(PrayerModule m, BoxRepo repo)? seed,
 }) async {
-  SharedPreferences.setMockInitialValues(prefs);
+  SharedPreferences.setMockInitialValues({'setupDone': true, ...prefs});
   final db = await memDb(moduleMigrations);
   addTearDown(db.close);
   final settings = Settings(await SharedPreferences.getInstance());
   final repo = BoxRepo(db);
   final timesRepo = TimesRepo(
     db,
-    MockClient((_) async => http.Response('', 500)),
+    client ?? MockClient((_) async => http.Response('', 500)),
     settings,
   );
   final module = PrayerModule(
@@ -54,6 +59,7 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
     timesRepo,
     clock: clock,
     notifications: notifications ?? FakeNotifications(),
+    locator: locator ?? FakeLocator(),
   );
   if (seed != null) await seed(module, repo);
   await t.pumpWidget(
@@ -139,6 +145,19 @@ class FakeNotifications extends Notifications {
     calls.add('askExact');
     if (!exact) exact = grantExact;
     return exact;
+  }
+}
+
+/// Returns [fix] (null = no location) and counts calls (PLAN-008 D6).
+class FakeLocator extends Locator {
+  FakeLocator([this.fix]);
+  ({double lat, double lng})? fix;
+  int calls = 0;
+
+  @override
+  Future<({double lat, double lng})?> locate() async {
+    calls++;
+    return fix;
   }
 }
 

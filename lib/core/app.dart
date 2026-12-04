@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import 'app_scope.dart';
 import 'history/history_screen.dart';
+import 'setup_flow.dart';
 import 'ui/theme.dart';
 
 /// Root widget. Material localizations come from material_ui, not flutter_localizations (its
@@ -23,7 +24,7 @@ class App extends StatelessWidget {
         theme: appTheme(Brightness.light),
         darkTheme: appTheme(Brightness.dark),
         themeMode: ThemeMode.system,
-        home: const _Shell(),
+        home: s.setupDone ? const _Shell() : const SetupFlow(), // first-run gate (PLAN-008 D1)
       ),
     );
   }
@@ -55,8 +56,8 @@ class _ShellState extends State<_Shell> {
                 ),
               )
             : _tab == 1
-                ? const HistoryScreen()
-                : Center(child: Text(l.comingSoon)), // Settings (Task 9)
+            ? const HistoryScreen()
+            : Center(child: Text(l.comingSoon)), // Settings (Task 9)
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,

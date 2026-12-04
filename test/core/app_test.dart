@@ -84,6 +84,7 @@ void main() {
     test('T11 StartWork coalesces concurrent calls into one rerun, day check first', () async {
       final seen = <String?>[];
       final mods = await setUpModules({
+        'setupDone': true,
         'method': 2,
         'lat': 41.3,
         'lng': 69.2,
@@ -105,7 +106,7 @@ void main() {
 
     // CS-010, NFR-004: start work never throws, clears its in-flight flag, and logs only the error type.
     test('T12 StartWork swallows errors and logs no private data', () async {
-      await setUpModules({});
+      await setUpModules({'setupDone': true});
       final ui = _ThrowingUi(PrayerModule(repo, s, (_) async => null));
       final w = StartWork(repo, s, [ui], clock: clock);
       final logs = <String>[];
@@ -128,7 +129,7 @@ void main() {
 
     // FR-009.8, D5: without method/location the refresh sends nothing, the day check still runs.
     test('T14 no method/location -> refresh sends no request', () async {
-      final mods = await setUpModules({});
+      final mods = await setUpModules({'setupDone': true});
       await StartWork(repo, s, mods, clock: clock).run();
       expect(reqs, isEmpty);
       expect(s.lastChecked('prayer'), '2026-11-30');
@@ -137,7 +138,7 @@ void main() {
     test(
       'T14 boundary: method without location still sends no request',
       () async {
-        final mods = await setUpModules({'method': 2});
+        final mods = await setUpModules({'setupDone': true, 'method': 2});
         await StartWork(repo, s, mods, clock: clock).run();
         expect(reqs, isEmpty);
       },
@@ -148,7 +149,7 @@ void main() {
     setUpAll(useFfiNoIsolate);
 
     Future<void> pump(WidgetTester t, Map<String, Object> prefs) async {
-      final mods = await setUpModules(prefs);
+      final mods = await setUpModules({'setupDone': true, ...prefs});
       await t.pumpWidget(
         AppScope(
           db: db,

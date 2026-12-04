@@ -67,4 +67,18 @@ void main() {
     expect(gradle, contains('desugar_jdk_libs'));
     expect(gradle, contains('compileSdk = 37'));
   });
+
+  // ADR-016, NFR-004 AC-5, PLAN-008 D16: coarse location only; no fine or background location.
+  test('M4 manifest declares coarse location only', () {
+    final xml = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    expect(
+      xml,
+      contains(
+        '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"',
+      ),
+    );
+    expect(xml, isNot(contains('ACCESS_FINE_LOCATION')));
+    expect(xml, isNot(contains('ACCESS_BACKGROUND_LOCATION')));
+  });
 }

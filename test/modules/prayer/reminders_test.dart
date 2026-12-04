@@ -441,7 +441,7 @@ void main() {
 
   // US-014 AC-3, NFR-010 AC-4, ADR-017: the start chain reschedules on start and on resume, after times.refresh.
   test('W1 start and resume reschedule from the times cache', () async {
-    final s = await settings(asked);
+    final s = await settings({...asked, 'setupDone': true});
     final db = await memDb(moduleMigrations);
     addTearDown(db.close);
     final d = dt('2026-12-01');

@@ -44,7 +44,9 @@ class StartWork extends ChangeNotifier with WidgetsBindingObserver {
   bool _again = false;
 
   /// Single in-flight: a call during a run returns that run's future and queues one rerun. Never throws.
+  /// A no-op until setup is done, so firstDay and the first day close wait for Finish (PLAN-008 D2).
   Future<void> run() {
+    if (!settings.setupDone) return Future.value();
     if (_inFlight != null) {
       _again = true;
       return _inFlight!;
