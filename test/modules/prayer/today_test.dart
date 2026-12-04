@@ -51,6 +51,24 @@ void main() {
     expect((await repo.owedCounts('prayer', ['fajr']))['fajr'], 1);
   });
 
+  // FR-011, FR-003 (PLAN-010 V4, W-5): an open Today screen follows the prayer day when Fajr passes.
+  testWidgets('V4 Today switches day at Fajr while open', (t) async {
+    DateTime at(int h, int m, [int s = 0]) => DateTime(2026, 12, 2, h, m, s);
+    var now = at(6, 0, 30);
+    final (_, repo) = await pumpApp(
+      t,
+      clock: () => now,
+      times: DayTimes('2026-12-02', at(6, 1), at(7, 30), at(12, 10), at(14, 48), at(16, 55), at(18, 30),
+          DateTime(2026, 12, 3, 3, 10)),
+    );
+    now = at(6, 1, 10);
+    await t.pump(const Duration(seconds: 30));
+    await t.pumpAndSettle();
+    await tap(t, tickOf('ada-fajr'));
+    expect(await repo.get('prayer', 'fajr', '2026-12-02'), BoxState.ada);
+    expect(await repo.get('prayer', 'fajr', '2026-12-01'), isNull);
+  });
+
   // FR-011.3 AC-1/AC-2, US-006 AC-1/AC-2: tap fills the newest owed box, long-press undoes it.
   testWidgets(
     'T2 qada tap on Fajr with 3 owed shows 2; long-press undo shows 3',

@@ -28,12 +28,14 @@ import 'db.dart';
 /// [notifications] replaces the plugin seam; default a fresh [FakeNotifications] (PLAN-007 D2).
 /// [prefs] are merged over `setupDone: true`; pass `{'setupDone': false}` for the setup flow (PLAN-008).
 /// [locator] defaults to a [FakeLocator] with no fix; [client] defaults to a MockClient answering 500.
+/// [clock] overrides [now] so a test can move time (PLAN-010 V4).
 /// [homeWidget] replaces the home_widget seam; default a fresh [FakeWidgetHost] (PLAN-009).
 Future<(PrayerModule, BoxRepo)> pumpApp(
   WidgetTester t, {
   Map<String, Object> prefs = const {},
   DayTimes? times,
   DateTime? now,
+  DateTime Function()? clock,
   CsvFiles files = const CsvFiles(),
   Notifications? notifications,
   Locator? locator,
@@ -56,11 +58,11 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
     settings,
     (d) async => times?.date == d ? times : null,
   );
-  DateTime clock() => now ?? DateTime(2026, 12, 1, 14);
+  DateTime clockNow() => clock?.call() ?? now ?? DateTime(2026, 12, 1, 14);
   final ui = PrayerModuleUi(
     module,
     timesRepo,
-    clock: clock,
+    clock: clockNow,
     notifications: notifications ?? FakeNotifications(),
     locator: locator ?? FakeLocator(),
     homeWidget: homeWidget ?? FakeWidgetHost(),
@@ -72,7 +74,7 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
       repo: repo,
       settings: settings,
       modules: [ui],
-      start: StartWork(repo, settings, [ui], clock: clock),
+      start: StartWork(repo, settings, [ui], clock: clockNow),
       files: files,
       child: const App(),
     ),

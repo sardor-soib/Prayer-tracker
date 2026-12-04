@@ -54,12 +54,18 @@ class _PrayerTodaySectionState extends State<PrayerTodaySection> {
     _schedule();
   }
 
-  // Redraw on each minute boundary for the clock and the current row; no DB read.
+  // Redraw each minute; reload when the prayer day changed (W-5). No day check: Yesterday stays editable.
   void _schedule() {
     final n = widget.clock();
-    _tick = Timer(Duration(seconds: 60 - n.second), () {
-      if (mounted) setState(() {});
-      _schedule();
+    _tick = Timer(Duration(seconds: 60 - n.second), () async {
+      if (!mounted) return;
+      final d = _d;
+      if (d != null && await widget.module.prayerDay(widget.clock()) != d.today) {
+        await _reload();
+      } else if (mounted) {
+        setState(() {});
+      }
+      if (mounted) _schedule();
     });
   }
 
