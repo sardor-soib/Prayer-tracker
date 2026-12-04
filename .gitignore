@@ -47,3 +47,8 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 .superpowers/
+
+# CI caches (.gitlab-ci.yml)
+/.flutter/
+/.pub-cache/
+/.gradle-home/

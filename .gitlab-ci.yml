@@ -1,0 +1,31 @@
+# Builds the Android APK on pushes to dev/main. Project rule: analyze and the full suite pass before the build.
+# Flutter is pinned by git tag (no prebuilt 3.50.1 image exists); the Android SDK image accepts licenses,
+# so Gradle can fetch the missing platform 37 and the NDK itself.
+# shortcut: release is signed with the runner's throwaway debug key, so a new build cannot update an installed
+# one in place; switch to a keystore from masked CI variables before daily use.
+build-apk:
+  image: ghcr.io/cirruslabs/android-sdk:36-ndk
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == "main"
+  variables:
+    FLUTTER_VERSION: "3.50.1"
+    PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+  cache:
+    key: "flutter-$FLUTTER_VERSION"
+    paths: [.flutter, .pub-cache, .gradle-home]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq libsqlite3-dev unzip xz-utils > /dev/null # sqflite ffi tests need libsqlite3
+    - '[ -x .flutter/bin/flutter ] || git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git .flutter'
+    - git config --global --add safe.directory "$CI_PROJECT_DIR/.flutter"
+    - export PATH="$CI_PROJECT_DIR/.flutter/bin:$PATH"
+    - flutter --version
+    - flutter pub get
+  script:
+    - flutter analyze
+    - flutter test
+    - flutter build apk --release
+  artifacts:
+    name: "prayer-tracker-$CI_COMMIT_SHORT_SHA"
+    paths: [build/app/outputs/flutter-apk/app-release.apk]
+    expire_in: 30 days
