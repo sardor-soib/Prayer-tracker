@@ -178,5 +178,33 @@
   "importInvalid": "This file can't be imported. Nothing was changed.",
   "exportFailed": "Could not export history.",
   "reminderBody": "Prayer time has started",
-  "reminderChannel": "Prayer reminders"
+  "reminderChannel": "Prayer reminders",
+  "setupNext": "Next",
+  "startingQada": "Starting qada",
+  "startingHint": "Prayers you missed before you started using the app.",
+  "startingByAge": "By age",
+  "startingYears": "Years",
+  "startingDays": "Days",
+  "startingCustom": "Per prayer",
+  "startingBirth": "Date of birth",
+  "startingBulugh": "Age of adulthood (bulugh)",
+  "startingPrayingStart": "Date you started praying regularly",
+  "startingPreview": "{prayer}: {n} owed",
+  "@startingPreview": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "startingConfirm": "Confirm",
+  "startingSkip": "Skip, no qada",
+  "startingTooMany": "That is more than 100 years. Check the numbers.",
+  "startingRedo": "Redo starting qada",
+  "startingRedoTitle": "Replace starting qada?",
+  "startingRedoBody": "The old estimate is replaced. Days you recorded in the app and prayers you have made up are kept."
 }

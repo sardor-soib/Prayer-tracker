@@ -85,5 +85,22 @@
   "importInvalid": "Bu faylni import qilib bölmaydi. Hech narsa özgarmadi.",
   "exportFailed": "Tarixni eksport qilib bölmadi.",
   "reminderBody": "Namoz vaqti kirdi",
-  "reminderChannel": "Namoz eslatmalari"
+  "reminderChannel": "Namoz eslatmalari",
+  "setupNext": "Keyingi",
+  "startingQada": "Boşlanğiç qazo",
+  "startingHint": "Ilovadan foydalanişdan oldin qazo bölgan namozlar.",
+  "startingByAge": "Yoş böyiça",
+  "startingYears": "Yillar",
+  "startingDays": "Kunlar",
+  "startingCustom": "Har namoz uçun",
+  "startingBirth": "Tuğilgan sana",
+  "startingBulugh": "Baloğat yoşi",
+  "startingPrayingStart": "Muntazam namoz öqiy boşlagan sana",
+  "startingPreview": "{prayer}: {n} ta qazo",
+  "startingConfirm": "Tasdiqlaş",
+  "startingSkip": "Ötkazib yuboriş, qazo yöq",
+  "startingTooMany": "Bu 100 yildan köp. Raqamlarni tekşiring.",
+  "startingRedo": "Boşlanğiç qazoni qayta kiritiş",
+  "startingRedoTitle": "Boşlanğiç qazo almaştirilsinmi?",
+  "startingRedoBody": "Eski hisob almaştiriladi. Ilovada belgilagan kunlaringiz va öqigan qazolaringiz saqlanadi."
 }
