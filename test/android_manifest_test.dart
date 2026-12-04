@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prayer_tracker/modules/prayer/widget_sync.dart';
 
 void main() {
   // NFR-004 AC-5 / ADR-016: release builds need INTERNET for Aladhan; history must not go to cloud backup.
@@ -80,5 +81,157 @@ void main() {
     );
     expect(xml, isNot(contains('ACCESS_FINE_LOCATION')));
     expect(xml, isNot(contains('ACCESS_BACKGROUND_LOCATION')));
+  });
+
+  // FR-015.1/.3, NFR-004 AC-5, ADR-016: three widget receivers + home_widget background receiver, none exported.
+  test('M5 widget receivers are declared, not exported, no new permission', () {
+    final xml = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    final receivers = [
+      for (final m in RegExp(
+        r'<receiver\b[^>]*?(?:/>|>[\s\S]*?</receiver>)',
+      ).allMatches(xml))
+        m[0]!,
+    ];
+    for (final (cls, info) in [
+      ('AdaWidget', 'widget_ada_info'),
+      ('QadaWidget', 'widget_qada_info'),
+      ('CombinedWidget', 'widget_combined_info'),
+    ]) {
+      final r = receivers.singleWhere((r) => r.contains('.$cls"'));
+      expect(r, contains('android:exported="false"'), reason: cls);
+      expect(
+        r,
+        contains('android.appwidget.action.APPWIDGET_UPDATE'),
+        reason: cls,
+      );
+      expect(r, contains('android:name="android.appwidget.provider"'));
+      expect(r, contains('android:resource="@xml/$info"'), reason: cls);
+    }
+    final bg = receivers.singleWhere(
+      (r) =>
+          r.contains('es.antonborri.home_widget.HomeWidgetBackgroundReceiver"'),
+    );
+    expect(bg, contains('android:exported="false"'));
+    expect(bg, isNot(contains('<intent-filter')));
+    expect(xml, isNot(contains('HomeWidgetBackgroundService')));
+    expect(xml, isNot(contains('HomeWidgetScheduledUpdateReceiver')));
+    expect('<uses-permission '.allMatches(xml).length, 5);
+  });
+
+  // FR-015.1, NFR-004 AC-7: home screen only, 30 min period, 4x1 / 4x2 target cells.
+  test('M6 widget info xml files', () {
+    for (final (name, height) in [
+      ('ada', '1'),
+      ('qada', '1'),
+      ('combined', '2'),
+    ]) {
+      final xml = File('android/app/src/main/res/xml/widget_${name}_info.xml')
+          .readAsStringSync();
+      expect(
+        xml,
+        contains('android:initialLayout="@layout/widget_$name"'),
+        reason: name,
+      );
+      expect(xml, contains('android:widgetCategory="home_screen"'));
+      expect(xml, isNot(contains('keyguard')), reason: name);
+      expect(xml, contains('android:updatePeriodMillis="1800000"'));
+      expect(xml, contains('android:minWidth="'), reason: name);
+      expect(xml, contains('android:minHeight="'), reason: name);
+      expect(xml, contains('android:targetCellWidth="4"'), reason: name);
+      expect(xml, contains('android:targetCellHeight="$height"'), reason: name);
+    }
+  });
+
+  // FR-015.1 (owner OQ-4: Qada slots show no count), NFR-007: layout ids, no text literals.
+  test('M7 widget layouts have the expected ids and no text literals', () {
+    String read(String n) =>
+        File('android/app/src/main/res/layout/$n.xml').readAsStringSync();
+    void hasIds(String xml, Iterable<String> ids, String file) {
+      for (final id in ids) {
+        expect(xml, contains('android:id="@+id/$id"'), reason: '$file $id');
+      }
+    }
+
+    final ada = read('widget_ada_row');
+    hasIds(ada, [
+      'ada_row',
+      for (var i = 0; i < 7; i++)
+        for (final p in ['ada', 'ada_name', 'ada_time', 'ada_check']) '$p$i',
+    ], 'widget_ada_row');
+    expect(
+      RegExp(r'android:id="@\+id/ada(?:_name|_time|_check)?\d"')
+          .allMatches(ada)
+          .length,
+      28,
+    );
+
+    final qada = read('widget_qada_row');
+    hasIds(qada, [
+      'qada_row',
+      for (var i = 0; i < 6; i++)
+        for (final p in ['qada', 'qada_name']) '$p$i',
+    ], 'widget_qada_row');
+    expect(
+      RegExp(r'android:id="@\+id/qada(?:_name)?\d"').allMatches(qada).length,
+      12,
+    );
+    expect(qada, isNot(contains('qada_count')));
+
+    for (final n in ['ada', 'qada']) {
+      final xml = read('widget_$n');
+      expect(xml, contains('android:id="@android:id/background"'), reason: n);
+      hasIds(xml, ['empty'], 'widget_$n');
+      expect(xml, contains('layout="@layout/widget_${n}_row"'), reason: n);
+    }
+    final combined = read('widget_combined');
+    expect(combined, contains('android:id="@android:id/background"'));
+    hasIds(combined, [
+      'empty',
+      'header',
+      'date',
+      'total',
+      'next_name',
+      'next_time',
+    ], 'widget_combined');
+    expect(combined, contains('layout="@layout/widget_ada_row"'));
+    expect(combined, contains('layout="@layout/widget_qada_row"'));
+
+    for (final n in [
+      'widget_ada',
+      'widget_qada',
+      'widget_combined',
+      'widget_ada_row',
+      'widget_qada_row',
+    ]) {
+      expect(read(n), isNot(contains('android:text="')), reason: n);
+    }
+  });
+
+  // FR-015.2/.3, ADR-013: Kotlin providers match the Dart names, key and tap URI.
+  test('M8 PrayerWidgets.kt matches the Dart widget contract', () {
+    final kt = File(
+      'android/app/src/main/kotlin/uz/prayertracker/prayer_tracker/PrayerWidgets.kt',
+    ).readAsStringSync();
+    expect(kt, contains('package uz.prayertracker.prayer_tracker'));
+    for (final n in kWidgetNames) {
+      expect(kt, contains('class $n : HomeWidgetProvider()'), reason: n);
+    }
+    for (final s in [
+      'HomeWidgetBackgroundIntent.getBroadcast',
+      'HomeWidgetLaunchIntent.getActivity',
+      '"prayertracker"',
+      '"tick"',
+      '"fill"',
+      '"item"',
+      '"day"',
+      '"$kWidgetKey"',
+      // RemoteViews are reapplied onto old views: the data path must undo the empty state.
+      'setViewVisibility(R.id.empty, View.GONE)',
+      'setViewVisibility(ADA[i], View.VISIBLE)',
+      'setViewVisibility(QADA[i], View.VISIBLE)',
+    ]) {
+      expect(kt, contains(s), reason: s);
+    }
   });
 }
