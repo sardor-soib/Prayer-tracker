@@ -34,9 +34,10 @@ class _Day {
 
 /// Prayer Today: header, Yesterday (until closed), Ada panel, Witr/Qiyam pair, Qada grid, menstruation switch.
 class PrayerTodaySection extends StatefulWidget {
-  const PrayerTodaySection({super.key, required this.module, required this.clock});
+  const PrayerTodaySection({super.key, required this.module, required this.clock, this.onWrite});
   final PrayerModule module;
   final DateTime Function() clock;
+  final VoidCallback? onWrite; // widget sync, not awaited (PLAN-009 D5.2)
 
   @override
   State<PrayerTodaySection> createState() => _PrayerTodaySectionState();
@@ -95,6 +96,7 @@ class _PrayerTodaySectionState extends State<PrayerTodaySection> {
   Future<void> _write(Future<Object?> f) async {
     await f;
     await _reload();
+    widget.onWrite?.call();
   }
 
   String _hm(DateTime t) => MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(t),

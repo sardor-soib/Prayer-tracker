@@ -84,7 +84,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<void> _edit(ModuleUi m, String date) async {
     await showEditDaySheet(context, m, date);
-    if (mounted) await _reload();
+    if (mounted) await AppScope.of(context).start.run(); // reloads via the listener and re-syncs widgets (PLAN-009)
   }
 
   @override

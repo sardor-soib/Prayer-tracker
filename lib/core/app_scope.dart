@@ -33,7 +33,7 @@ class AppScope extends InheritedWidget {
 }
 
 /// Start/resume work as one serialized chain (ADR-017): runDayCheck, then each module's onStart
-/// (Prayer: times.refresh, then reminders), then (Task 10) widget sync. Notifies after each finished chain.
+/// (Prayer: times.refresh, reminders, then the widget sync, PLAN-009). Notifies after each finished chain.
 class StartWork extends ChangeNotifier with WidgetsBindingObserver {
   StartWork(this.repo, this.settings, this.modules, {this.clock = DateTime.now});
   final BoxRepo repo;

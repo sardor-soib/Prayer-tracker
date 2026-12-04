@@ -9,6 +9,7 @@ import 'prayer_settings.dart';
 import 'reminders.dart';
 import 'times.dart';
 import 'today_section.dart';
+import 'widget_sync.dart' as widget_sync;
 
 class PrayerModuleUi extends ModuleUi {
   PrayerModuleUi(
@@ -17,6 +18,7 @@ class PrayerModuleUi extends ModuleUi {
     this.clock = DateTime.now,
     this.notifications = const Notifications(),
     this.locator = const Locator(),
+    this.homeWidget = const widget_sync.WidgetHost(),
   });
   @override
   final PrayerModule module;
@@ -24,6 +26,7 @@ class PrayerModuleUi extends ModuleUi {
   final DateTime Function() clock;
   final Notifications notifications;
   final Locator locator;
+  final widget_sync.WidgetHost homeWidget;
 
   /// Set by location/method/school changes; the next chain refetches times (PLAN-008 D9, ADR-008).
   bool _force = false;
@@ -32,6 +35,9 @@ class PrayerModuleUi extends ModuleUi {
   bool timesOk = true;
   void timesChanged() => _force = true;
 
+  /// Pushes fresh data to the home widgets (PLAN-009 D5); never throws.
+  Future<void> syncWidget() => widget_sync.syncWidget(module, homeWidget, clock());
+
   @override
   String name(BuildContext c) => AppLocalizations.of(c).modulePrayer;
 
@@ -39,7 +45,7 @@ class PrayerModuleUi extends ModuleUi {
   String itemName(BuildContext c, String item) => prayerName(AppLocalizations.of(c), item);
 
   @override
-  Widget todaySection(BuildContext c) => PrayerTodaySection(module: module, clock: clock);
+  Widget todaySection(BuildContext c) => PrayerTodaySection(module: module, clock: clock, onWrite: syncWidget);
 
   @override
   Widget settingsSection(BuildContext c) => PrayerSettingsSection(ui: this);
@@ -61,5 +67,6 @@ class PrayerModuleUi extends ModuleUi {
     if (ok) _force = false; // a failed forced refresh keeps the old cache and retries next chain
     timesOk = ok;
     await scheduleReminders(module.settings, times.forDate, notifications, now); // never throws
+    await widget_sync.syncWidget(module, homeWidget, now, register: true); // last chain step (ADR-017); never throws
   }
 }

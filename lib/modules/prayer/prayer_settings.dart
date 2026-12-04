@@ -353,12 +353,23 @@ class ExtraPrayersSwitches extends StatelessWidget {
       listenable: s,
       builder: (c, _) => Column(
         children: [
-          SwitchListTile(key: ValueKey('$keyPrefix-witr'), title: Text(l.witr), value: s.witr, onChanged: s.setWitr),
+          SwitchListTile(
+            key: ValueKey('$keyPrefix-witr'),
+            title: Text(l.witr),
+            value: s.witr,
+            onChanged: (v) async {
+              await s.setWitr(v);
+              ui.syncWidget(); // the one settings change that skips start.run() (PLAN-009 D5.3)
+            },
+          ),
           SwitchListTile(
             key: ValueKey('$keyPrefix-qiyam'),
             title: Text(l.qiyam),
             value: s.qiyam,
-            onChanged: s.setQiyam,
+            onChanged: (v) async {
+              await s.setQiyam(v);
+              ui.syncWidget();
+            },
           ),
         ],
       ),

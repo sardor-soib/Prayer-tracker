@@ -16,6 +16,7 @@ import 'package:prayer_tracker/modules/prayer/locator.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_module.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_ui.dart';
 import 'package:prayer_tracker/modules/prayer/times.dart';
+import 'package:prayer_tracker/modules/prayer/widget_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'db.dart';
@@ -27,6 +28,7 @@ import 'db.dart';
 /// [notifications] replaces the plugin seam; default a fresh [FakeNotifications] (PLAN-007 D2).
 /// [prefs] are merged over `setupDone: true`; pass `{'setupDone': false}` for the setup flow (PLAN-008).
 /// [locator] defaults to a [FakeLocator] with no fix; [client] defaults to a MockClient answering 500.
+/// [homeWidget] replaces the home_widget seam; default a fresh [FakeWidgetHost] (PLAN-009).
 Future<(PrayerModule, BoxRepo)> pumpApp(
   WidgetTester t, {
   Map<String, Object> prefs = const {},
@@ -36,6 +38,7 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
   Notifications? notifications,
   Locator? locator,
   http.Client? client,
+  WidgetHost? homeWidget,
   Future<void> Function(PrayerModule m, BoxRepo repo)? seed,
 }) async {
   SharedPreferences.setMockInitialValues({'setupDone': true, ...prefs});
@@ -60,6 +63,7 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
     clock: clock,
     notifications: notifications ?? FakeNotifications(),
     locator: locator ?? FakeLocator(),
+    homeWidget: homeWidget ?? FakeWidgetHost(),
   );
   if (seed != null) await seed(module, repo);
   await t.pumpWidget(
@@ -156,6 +160,27 @@ class FakeNotifications extends Notifications {
   Future<bool> openSettings() async {
     calls.add('openSettings');
     return true;
+  }
+}
+
+/// Records 'register' / 'push' in order and the pushed JSON; throws [error] if set (PLAN-009 D4).
+class FakeWidgetHost extends WidgetHost {
+  FakeWidgetHost({this.error});
+  final Object? error;
+  final calls = <String>[];
+  final pushes = <String>[];
+
+  @override
+  Future<void> register() async {
+    if (error != null) throw error!;
+    calls.add('register');
+  }
+
+  @override
+  Future<void> push(String data) async {
+    if (error != null) throw error!;
+    calls.add('push');
+    pushes.add(data);
   }
 }
 
