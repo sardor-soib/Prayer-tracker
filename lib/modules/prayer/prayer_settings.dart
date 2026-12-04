@@ -74,7 +74,12 @@ List<SetupStep> prayerSetupSteps(PrayerModuleUi ui) {
     SetupStep(
       'starting',
       (c) => AppLocalizations.of(c).startingQada,
-      (c, next) => StartingQadaForm(module: ui.module, clock: ui.clock, onDone: () async => next()),
+      (c, next) => StartingQadaForm(
+        module: ui.module,
+        clock: ui.clock,
+        prepare: () => ui.prepare(ui.clock()),
+        onDone: () async => next(),
+      ),
     ),
   ];
 }

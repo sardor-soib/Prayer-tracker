@@ -4,14 +4,19 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:prayer_tracker/core/app_scope.dart';
+import 'package:prayer_tracker/core/box.dart';
 import 'package:prayer_tracker/core/box_repo.dart';
 import 'package:prayer_tracker/core/settings.dart';
+import 'package:prayer_tracker/modules.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_module.dart';
+import 'package:prayer_tracker/modules/prayer/prayer_ui.dart';
 import 'package:prayer_tracker/modules/prayer/times.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../../helpers/db.dart';
+import '../../helpers/pump.dart';
 
 final fixture = File('test/fixtures/aladhan_month.json').readAsStringSync();
 
@@ -405,6 +410,57 @@ void main() {
       expect(await m.prayerDay(DateTime(2026, 12, 2, 5, 0)), '2026-12-02');
       expect(await r.refresh(DateTime(2026, 12, 10, 9)), isTrue);
       expect(await m.prayerDay(DateTime(2026, 12, 2, 5, 0)), '2026-12-01');
+    });
+  });
+
+  group('start chain before Fajr (PLAN-010 W-3)', () {
+    setUp(() async {
+      await db.close(); // the core tables are needed too (box, day), as in app_test
+      db = await memDb(moduleMigrations);
+      await prefs({
+        'setupDone': true,
+        'method': 3,
+        'lat': 41.2995,
+        'lng': 69.2401,
+        'lastChecked.prayer': '2026-11-30',
+      });
+    });
+
+    /// Runs one start chain at 2026-12-02 03:00 (before Fajr 06:01) with the real PrayerModuleUi.
+    Future<BoxRepo> runAt3(http.Response Function(http.Request) h) async {
+      final boxes = BoxRepo(db);
+      final times = repo(h);
+      final ui = PrayerModuleUi(
+        PrayerModule(boxes, s, times.forDate),
+        times,
+        clock: () => DateTime(2026, 12, 2, 3),
+        notifications: FakeNotifications(),
+        homeWidget: FakeWidgetHost(),
+      );
+      await StartWork(boxes, s, [ui], clock: () => DateTime(2026, 12, 2, 3)).run();
+      return boxes;
+    }
+
+    // FR-003.1 AC-1, FR-002, PLAN-010 D1: with an empty cache, the refresh lands before the day check,
+    // so 03:00 is still prayer day 2026-12-01 and that day is not closed early.
+    test('V1 before Fajr with an empty cache closes nothing early when refresh succeeds', () async {
+      expect(await cachedDates(), isEmpty);
+      final boxes = await runAt3(byPath);
+      expect(s.lastChecked('prayer'), '2026-11-30');
+      for (final p in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+        expect(await boxes.get('prayer', p, '2026-12-01'), isNull, reason: p); // not owed
+      }
+      final owed = await boxes.owedCounts('prayer', ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr']);
+      expect(owed.values, everyElement(0));
+      expect(await cachedDates(), contains('2026-12-02'));
+    });
+
+    // NFR-002 AC-3, ADR-005: offline the check is not blocked and falls back to midnight (known limit).
+    test('V2 offline before Fajr falls back to midnight and still runs the check', () async {
+      final boxes = await runAt3((_) => http.Response('', 500));
+      expect(s.lastChecked('prayer'), '2026-12-01');
+      expect(await boxes.get('prayer', 'isha', '2026-12-01'), BoxState.owed); // the residual W-3 case
+      expect(await cachedDates(), isEmpty);
     });
   });
 }

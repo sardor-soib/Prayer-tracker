@@ -18,7 +18,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../helpers/db.dart';
 
-/// ModuleUi double whose start work throws (T12).
+/// ModuleUi double whose prepare and start work throw (T12).
 class _ThrowingUi extends ModuleUi {
   _ThrowingUi(this.module);
   @override
@@ -31,6 +31,11 @@ class _ThrowingUi extends ModuleUi {
   @override
   Future<HistoryData> historyData(String from, String to) =>
       throw UnimplementedError();
+  @override
+  Future<void> prepare(DateTime now) async {
+    throw StateError('secret 41.3,69.2 2026-12-01');
+  }
+
   @override
   Future<void> onStart(DateTime now) async {
     starts++;
@@ -80,8 +85,8 @@ void main() {
       ); // no duplicates
     });
 
-    // ADR-017: concurrent calls coalesce into one rerun; the day check runs before refresh.
-    test('T11 StartWork coalesces concurrent calls into one rerun, day check first', () async {
+    // ADR-017, FR-003.1 AC-1, PLAN-010 D1: concurrent calls coalesce into one rerun; refresh runs before the day check.
+    test('T11 StartWork coalesces concurrent calls into one rerun, refresh before the day check', () async {
       final seen = <String?>[];
       final mods = await setUpModules({
         'setupDone': true,
@@ -95,8 +100,14 @@ void main() {
       final f = [w.run(), w.run(), w.run()];
       await Future.wait(f);
       expect(reqs.length, 2);
-      expect(seen, everyElement(isNotNull));
-      expect(seen.first, '2026-11-30');
+      expect(
+        seen.first,
+        isNull,
+      ); // prepare's refresh ran before the first day check
+      expect(
+        seen.skip(1),
+        everyElement('2026-11-30'),
+      ); // the rerun refreshes after the first check
       expect(notified, 1);
       // A later single call is a fresh chain: one more request, one more notification.
       await w.run();
@@ -104,7 +115,8 @@ void main() {
       expect(notified, 2);
     });
 
-    // CS-010, NFR-004: start work never throws, clears its in-flight flag, and logs only the error type.
+    // CS-010, NFR-004, NFR-002 AC-3: start work never throws, clears its in-flight flag, and logs only the error type.
+    // PLAN-010 D1: a failing prepare does not block the day check.
     test('T12 StartWork swallows errors and logs no private data', () async {
       await setUpModules({'setupDone': true});
       final ui = _ThrowingUi(PrayerModule(repo, s, (_) async => null));
@@ -114,14 +126,12 @@ void main() {
       debugPrint = (m, {wrapWidth}) => logs.add(m ?? '');
       addTearDown(() => debugPrint = orig);
       await expectLater(w.run(), completes);
-      expect(
-        s.lastChecked('prayer'),
-        '2026-11-30',
-      ); // day check ran before the failing onStart
+      expect(s.lastChecked('prayer'), '2026-11-30'); // day check ran despite the failing prepare, before the failing onStart
       await expectLater(w.run(), completes);
       expect(ui.starts, 2);
       expect(logs, isNotEmpty);
       expect(logs.join('\n'), contains('StateError'));
+      expect(logs.join(), contains('prepare failed'));
       for (final secret in ['secret', '41.3', '2026-12-01']) {
         expect(logs.join('\n'), isNot(contains(secret)), reason: secret);
       }

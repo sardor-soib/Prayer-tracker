@@ -32,8 +32,8 @@ class AppScope extends InheritedWidget {
   bool updateShouldNotify(AppScope old) => false;
 }
 
-/// Start/resume work as one serialized chain (ADR-017): runDayCheck, then each module's onStart
-/// (Prayer: times.refresh, reminders, then the widget sync, PLAN-009). Notifies after each finished chain.
+/// Start/resume work as one serialized chain (ADR-017): each module's prepare (Prayer: times.refresh,
+/// PLAN-010 D1), runDayCheck, then each module's onStart (Prayer: reminders, then the widget sync, PLAN-009). Notifies after each finished chain.
 class StartWork extends ChangeNotifier with WidgetsBindingObserver {
   StartWork(this.repo, this.settings, this.modules, {this.clock = DateTime.now});
   final BoxRepo repo;
@@ -54,6 +54,13 @@ class StartWork extends ChangeNotifier with WidgetsBindingObserver {
     return _inFlight = () async {
       do {
         _again = false;
+        for (final m in modules) {
+          try {
+            await m.prepare(clock());
+          } catch (e) {
+            debugPrint('prepare failed: ${e.runtimeType}'); // never blocks the day check
+          }
+        }
         try {
           await runDayCheck(clock(), [for (final m in modules) m.module], repo, settings);
           for (final m in modules) {

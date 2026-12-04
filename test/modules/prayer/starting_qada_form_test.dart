@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prayer_tracker/core/box.dart';
@@ -444,4 +446,80 @@ void main() {
     expect(done, [1]);
     expect(await allBoxes(repo), isEmpty);
   });
+
+  // FR-003.1 AC-1, FR-008, PLAN-010 D2: setup awaits prepare before reading the prayer day, so a
+  // starting qada confirmed at 03:00 (before Fajr 06:01) ends the day before prayer day 2026-12-01.
+  testWidgets(
+    'V3 setup before Fajr: prepare runs first, firstDay is the prayer day',
+    (t) async {
+      tall(t);
+      DateTime at3() => DateTime(2026, 12, 2, 3);
+      final (m, repo) = await pumpApp(t, now: at3());
+      await m.settings.p.remove(
+        'firstDay',
+      ); // as in setup, where the start chain has not run yet
+      final d = DateTime(2026, 12, 2);
+      final dec2 = DayTimes(
+        '2026-12-02',
+        d.add(const Duration(hours: 6, minutes: 1)),
+        d.add(const Duration(hours: 7, minutes: 30)),
+        d.add(const Duration(hours: 12, minutes: 21)),
+        d.add(const Duration(hours: 14, minutes: 57)),
+        d.add(const Duration(hours: 17, minutes: 11)),
+        d.add(const Duration(hours: 18, minutes: 35)),
+        d.add(const Duration(hours: 26, minutes: 52)),
+      );
+      var prepared = 0;
+      // Held open so Confirm must wait for it (D2); times only exist once it completes, as with an empty cache.
+      final refresh = Completer<void>();
+      final pm = PrayerModule(
+        repo,
+        m.settings,
+        (date) async => refresh.isCompleted && date == dec2.date ? dec2 : null,
+      );
+      final done = <int>[];
+      Navigator.of(t.element(find.byType(NavigationBar))).push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: StartingQadaForm(
+              module: pm,
+              clock: at3,
+              prepare: () {
+                prepared++;
+                return refresh.future;
+              },
+              onDone: () async => done.add(1),
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, find.text('Per prayer'));
+      for (final i in ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr']) {
+        await type(t, 'starting-$i', '0');
+      }
+      await type(t, 'starting-fajr', '1');
+      await t.ensureVisible(key('starting-confirm'));
+      await t.tap(key('starting-confirm'));
+      await t.pump();
+      expect(done, isEmpty); // _confirm waits for the refresh
+      expect(await allBoxes(repo), isEmpty);
+      refresh.complete();
+      await t.pumpAndSettle();
+
+      expect(done, [1]);
+      expect(prepared, 1); // once per form
+      expect(m.settings.firstDay, '2026-12-01');
+      final fajr = [
+        for (final b in await allBoxes(repo))
+          if (b.item == 'fajr') b.date,
+      ]..sort();
+      expect(fajr.last, '2026-11-30');
+      expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.owed);
+      expect(
+        (await allBoxes(repo)).where((b) => b.date == '2026-12-01'),
+        isEmpty,
+      );
+    },
+  );
 }

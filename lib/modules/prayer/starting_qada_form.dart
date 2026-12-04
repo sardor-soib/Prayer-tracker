@@ -32,11 +32,15 @@ class StartingQadaForm extends StatefulWidget {
     required this.clock,
     required this.onDone,
     this.redo = false,
+    this.prepare,
   });
   final PrayerModule module;
   final DateTime Function() clock;
   final Future<void> Function() onDone;
   final bool redo;
+
+  /// Awaited once before the prayer day is read, so it is right before Fajr (PLAN-010 D2).
+  final Future<void> Function()? prepare;
 
   @override
   State<StartingQadaForm> createState() => _StartingQadaFormState();
@@ -48,7 +52,15 @@ class _StartingQadaFormState extends State<StartingQadaForm> {
   DateTime? _birth, _start;
   bool _busy = false, _tooMany = false;
 
+  late final Future<void> _ready;
+
   TextEditingController _c(String k) => _text.putIfAbsent(k, TextEditingController.new);
+
+  @override
+  void initState() {
+    super.initState();
+    _ready = widget.prepare?.call() ?? Future.value();
+  }
 
   @override
   void dispose() {
@@ -93,6 +105,8 @@ class _StartingQadaFormState extends State<StartingQadaForm> {
   void _changed() => setState(() => _tooMany = false);
 
   Future<void> _pick(bool birth) async {
+    await _ready;
+    if (!mounted) return;
     final now = widget.clock();
     var last = now;
     if (!birth) {
@@ -143,6 +157,7 @@ class _StartingQadaFormState extends State<StartingQadaForm> {
     final start = widget.redo ? AppScope.of(context).start : null;
     setState(() => _busy = true);
     try {
+      await _ready;
       await widget.module.applyStartingQada(
         owed,
         prayingStart: _mode == StartingMode.age ? _start : null,

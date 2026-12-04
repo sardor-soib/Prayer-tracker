@@ -20,7 +20,11 @@ abstract class ModuleUi {
   /// Module-specific CSV extras.
   List<List<String>> exportRows() => const [];
 
-  /// Module start work, run after runDayCheck inside the serialized start chain (ADR-017).
+  /// Runs before runDayCheck in the start chain, e.g. to refresh data that prayerDay needs (PLAN-010 D1).
+  /// A failure is logged and the day check still runs.
+  Future<void> prepare(DateTime now) async {}
+
+  /// Module start work, run after prepare and runDayCheck inside the serialized start chain (ADR-017).
   Future<void> onStart(DateTime now) async {}
 }
 

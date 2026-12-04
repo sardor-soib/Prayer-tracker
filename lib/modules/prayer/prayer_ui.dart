@@ -62,10 +62,14 @@ class PrayerModuleUi extends ModuleUi {
   );
 
   @override
-  Future<void> onStart(DateTime now) async {
+  Future<void> prepare(DateTime now) async {
     final ok = await times.refresh(now, force: _force); // never throws; no-op without method/location (FR-009.8)
     if (ok) _force = false; // a failed forced refresh keeps the old cache and retries next chain
     timesOk = ok;
+  }
+
+  @override
+  Future<void> onStart(DateTime now) async {
     await scheduleReminders(module.settings, times.forDate, notifications, now); // never throws
     await widget_sync.syncWidget(module, homeWidget, now, register: true); // last chain step (ADR-017); never throws
   }
