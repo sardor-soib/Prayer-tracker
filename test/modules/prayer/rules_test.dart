@@ -211,6 +211,18 @@ void main() {
       expect(await st('witr'), BoxState.owed);
     });
 
+    // FR-006.2: no new Witr box while Witr is off, through mark/unmark either (Verify G-1).
+    test('mark/unmark with witr off and no witr box creates none', () async {
+      await s.setWitr(false);
+      await s.setLastChecked('prayer', '2026-12-01');
+      await m.setMenstrual('2026-12-01', true);
+      expect(await st('witr'), isNull);
+      await m.setMenstrual('2026-12-01', false);
+      expect(await st('witr'), isNull);
+      await s.setWitr(true);
+      expect(await repo.owedCounts('prayer', ['witr']), isNot(containsPair('witr', isPositive)));
+    });
+
     test('prayerDay uses times of the calendar date', () async {
       final mt = PrayerModule(repo, s, (d) async => times(d));
       expect(await mt.prayerDay(DateTime(2026, 12, 2, 0, 30)), '2026-12-01');
