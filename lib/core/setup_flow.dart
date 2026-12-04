@@ -59,7 +59,10 @@ class _SetupFlowState extends State<SetupFlow> {
 /// Language override (PLAN-008 D12): phone language or one of the app's languages, named as endonyms.
 /// The start chain reschedules reminder text in the new language (a no-op during setup, D2).
 class LanguageMenu extends StatelessWidget {
-  const LanguageMenu({super.key});
+  const LanguageMenu({super.key, this.child});
+
+  /// Settings passes a tile; setup shows the globe icon.
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
@@ -67,8 +70,8 @@ class LanguageMenu extends StatelessWidget {
     final scope = AppScope.of(context);
     final current = scope.settings.locale ?? '';
     return PopupMenuButton<String>(
-      icon: const Icon(Icons.language),
-      tooltip: l.language,
+      icon: child == null ? const Icon(Icons.language) : null,
+      tooltip: child == null ? l.language : null,
       itemBuilder: (_) => [
         for (final (v, label) in [('', l.languagePhone), ('en', l.langEn), ('uz', l.langUz), ('ru', l.langRu)])
           CheckedPopupMenuItem(
@@ -82,6 +85,7 @@ class LanguageMenu extends StatelessWidget {
         await scope.settings.setLocale(v.isEmpty ? null : v);
         scope.start.run();
       },
+      child: child,
     );
   }
 }

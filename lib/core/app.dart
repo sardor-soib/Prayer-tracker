@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import 'app_scope.dart';
 import 'history/history_screen.dart';
+import 'settings_screen.dart';
 import 'setup_flow.dart';
 import 'ui/theme.dart';
 
@@ -57,7 +58,7 @@ class _ShellState extends State<_Shell> {
               )
             : _tab == 1
             ? const HistoryScreen()
-            : Center(child: Text(l.comingSoon)), // Settings (Task 9)
+            : const SettingsScreen(),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,

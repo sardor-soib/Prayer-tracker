@@ -4,7 +4,6 @@
   "tabToday": "Today",
   "tabHistory": "History",
   "tabSettings": "Settings",
-  "comingSoon": "Coming soon",
   "modulePrayer": "Prayer",
   "fajr": "Fajr",
   "dhuhr": "Dhuhr",
@@ -250,5 +249,10 @@
   "languagePhone": "Phone language",
   "langEn": "English",
   "langUz": "Özbekça",
-  "langRu": "Русский"
+  "langRu": "Русский",
+  "timesFailed": "Couldn't load prayer times. Check the city name and your internet.",
+  "remindersInexact": "Reminders may be late. Allow exact alarms.",
+  "notificationsOff": "Notifications are off for this app.",
+  "openSettings": "Open settings",
+  "about": "About and licences"
 }

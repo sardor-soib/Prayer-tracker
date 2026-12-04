@@ -205,7 +205,7 @@ void main() {
       expect(find.text('Today'), findsOneWidget);
     });
 
-    // NFR-005 AC-1/AC-4, PLAN-005: three tabs, no module picker; History is real, Settings a placeholder.
+    // NFR-005 AC-1/AC-4, PLAN-005: three tabs, no module picker; History and Settings are real.
     testWidgets('shell has 3 tabs and switches body', (t) async {
       phone(t, 'en');
       await pump(t, {});
@@ -221,7 +221,10 @@ void main() {
       ); // no module picker (one module)
       await t.tap(find.byIcon(Icons.settings));
       await t.pumpAndSettle();
-      expect(find.text('Coming soon'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('set-location')),
+        findsOneWidget,
+      ); // the real Settings screen
       expect(find.text('By days'), findsNothing);
     });
   });

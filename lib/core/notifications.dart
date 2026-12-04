@@ -1,4 +1,5 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:timezone/timezone.dart' as tz;
 
 /// Platform seam over flutter_local_notifications (PLAN-007 D2); tests pass a fake.
@@ -62,4 +63,9 @@ class Notifications {
   Future<bool> requestNotifications() async => await (await _android())?.requestNotificationsPermission() ?? false;
 
   Future<bool> requestExact() async => await (await _android())?.requestExactAlarmsPermission() ?? false;
+
+  Future<bool> notificationsEnabled() async => await (await _android())?.areNotificationsEnabled() ?? true;
+
+  // flutter_local_notifications has no open-settings call; geolocator opens the app's Android settings page.
+  Future<bool> openSettings() => Geolocator.openAppSettings();
 }

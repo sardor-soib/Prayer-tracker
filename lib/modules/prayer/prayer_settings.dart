@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_scope.dart';
 import '../../core/module_ui.dart';
 import '../../core/settings.dart';
 import '../../l10n/app_localizations.dart';
@@ -80,6 +81,16 @@ List<SetupStep> prayerSetupSteps(PrayerModuleUi ui) {
 
 /// `female` has a default, so "chosen" means the key was written (also survives a kill mid-setup).
 bool genderChosen(Settings s) => s.p.containsKey('female');
+
+/// "41.31, 69.28", "City, Country" or Not set (D7).
+String locationText(AppLocalizations l, Settings s) {
+  final lat = s.lat, lng = s.lng, city = s.city, country = s.country;
+  return lat != null && lng != null
+      ? '${lat.toStringAsFixed(2)}, ${lng.toStringAsFixed(2)}'
+      : city != null && country != null
+      ? '$city, $country'
+      : l.notSet;
+}
 
 /// Saves typed city/country when both are non-empty after trim and differ from Settings (D7).
 /// setLocation drops lat/lng; marks times for a forced refresh. True if saved.
@@ -205,13 +216,7 @@ class _LocationEditorState extends State<LocationEditor> {
         ListenableBuilder(
           listenable: s,
           builder: (c, _) {
-            final lat = s.lat, lng = s.lng, city = s.city, country = s.country;
-            final v = lat != null && lng != null
-                ? '${lat.toStringAsFixed(2)}, ${lng.toStringAsFixed(2)}'
-                : city != null && country != null
-                ? '$city, $country'
-                : l.notSet;
-            return Text(v, key: const ValueKey('location-value'), style: tt.titleMedium);
+            return Text(locationText(l, s), key: const ValueKey('location-value'), style: tt.titleMedium);
           },
         ),
         const SizedBox(height: 16),
@@ -336,8 +341,9 @@ class GenderChoice extends StatelessWidget {
 
 /// Witr and Qiyam switches (FR-006.3); Today and History follow Settings directly.
 class ExtraPrayersSwitches extends StatelessWidget {
-  const ExtraPrayersSwitches({super.key, required this.ui});
+  const ExtraPrayersSwitches({super.key, required this.ui, this.keyPrefix = 'extra'});
   final PrayerModuleUi ui;
+  final String keyPrefix;
 
   @override
   Widget build(BuildContext context) {
@@ -347,9 +353,9 @@ class ExtraPrayersSwitches extends StatelessWidget {
       listenable: s,
       builder: (c, _) => Column(
         children: [
-          SwitchListTile(key: const ValueKey('extra-witr'), title: Text(l.witr), value: s.witr, onChanged: s.setWitr),
+          SwitchListTile(key: ValueKey('$keyPrefix-witr'), title: Text(l.witr), value: s.witr, onChanged: s.setWitr),
           SwitchListTile(
-            key: const ValueKey('extra-qiyam'),
+            key: ValueKey('$keyPrefix-qiyam'),
             title: Text(l.qiyam),
             value: s.qiyam,
             onChanged: s.setQiyam,
@@ -358,4 +364,208 @@ class ExtraPrayersSwitches extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Prayer rows of the Settings tab (D13). Location/method/school edits run the chain and report a failed fetch (D9).
+class PrayerSettingsSection extends StatefulWidget {
+  const PrayerSettingsSection({super.key, required this.ui});
+  final PrayerModuleUi ui;
+
+  @override
+  State<PrayerSettingsSection> createState() => _PrayerSettingsSectionState();
+}
+
+enum _Note { off, inexact }
+
+class _PrayerSettingsSectionState extends State<PrayerSettingsSection> {
+  Listenable? _start;
+  Future<_Note?> _note = Future.value();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _start?.removeListener(_refresh);
+    _start = AppScope.of(context).start..addListener(_refresh);
+    _note = _readNote();
+  }
+
+  @override
+  void dispose() {
+    _start?.removeListener(_refresh);
+    super.dispose();
+  }
+
+  // Re-read after each chain: returning from a system settings page fires one (resume).
+  void _refresh() => setState(() {
+    _note = _readNote();
+  });
+
+  Future<_Note?> _readNote() async {
+    final n = widget.ui.notifications;
+    try {
+      if (!await n.notificationsEnabled()) return _Note.off;
+      if (!await n.canScheduleExact()) return _Note.inexact;
+    } catch (_) {} // seam errors: no note
+    return null;
+  }
+
+  Future<void> _edit(Widget Function(BuildContext) body) async {
+    final s = widget.ui.module.settings;
+    Object snapshot() => (s.lat, s.lng, s.city, s.country, s.method, s.school);
+    final before = snapshot();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (c) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(c).bottom),
+        child: body(c),
+      ),
+    );
+    if (!mounted || snapshot() == before) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final l = AppLocalizations.of(context);
+    await AppScope.of(context).start.run(); // forced refresh inside the chain (setters marked timesChanged)
+    // With no location the fetch never ran, so "check the city name" would mislead (I-3).
+    if (!widget.ui.timesOk && s.method != null && (s.lat != null || s.city != null)) {
+      messenger.showSnackBar(SnackBar(content: Text(l.timesFailed)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final ui = widget.ui, s = ui.module.settings, start = AppScope.of(context).start;
+    return ListenableBuilder(
+      listenable: Listenable.merge([s, start]),
+      builder: (c, _) => Column(
+        children: [
+          ListTile(
+            key: const ValueKey('set-location'),
+            leading: const Icon(Icons.place),
+            title: Text(l.location),
+            subtitle: Text(locationText(l, s)),
+            onTap: () => _edit((c) => _LocationSheet(ui: ui)),
+          ),
+          ListTile(
+            key: const ValueKey('set-method'),
+            leading: const Icon(Icons.schedule),
+            title: Text(l.method),
+            subtitle: Text(s.method == null ? l.notSet : methodName(l, s.method!)),
+            onTap: () => _edit((c) => MethodSchoolFields(ui: ui)),
+          ),
+          ExtraPrayersSwitches(ui: ui, keyPrefix: 'set'),
+          ListTile(
+            key: const ValueKey('set-gender'),
+            title: Text(l.gender),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: GenderChoice(ui: ui),
+            ),
+          ),
+          SwitchListTile(
+            key: const ValueKey('set-reminders'),
+            secondary: const Icon(Icons.notifications),
+            title: Text(l.reminderChannel),
+            value: s.reminders,
+            onChanged: (v) async {
+              await s.setReminders(v);
+              start.run();
+            },
+          ),
+          if (s.reminders)
+            FutureBuilder(
+              future: _note,
+              builder: (c, snap) => switch (snap.data) {
+                _Note.off => _NoteRow(
+                  text: l.notificationsOff,
+                  onOpen: () async {
+                    try {
+                      await ui.notifications.openSettings();
+                    } catch (_) {} // seam error: nothing to open
+                  },
+                ),
+                _Note.inexact => _NoteRow(
+                  text: l.remindersInexact,
+                  onOpen: () async {
+                    try {
+                      await ui.notifications.requestExact();
+                    } catch (_) {} // seam error: still re-run so the note is re-read
+                    start.run();
+                  },
+                ),
+                null => const SizedBox.shrink(),
+              },
+            ),
+          ListTile(
+            key: const ValueKey('set-redo'),
+            leading: const Icon(Icons.restart_alt),
+            title: Text(l.startingRedo),
+            onTap: () => showStartingQadaRedo(context, ui.module, ui.clock),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoteRow extends StatelessWidget {
+  const _NoteRow({required this.text, required this.onOpen});
+  final String text;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ),
+        TextButton(onPressed: onOpen, child: Text(AppLocalizations.of(context).openSettings)),
+      ],
+    ),
+  );
+}
+
+/// Location editor with its own Save (D7); a GPS fix is saved immediately by the editor.
+class _LocationSheet extends StatefulWidget {
+  const _LocationSheet({required this.ui});
+  final PrayerModuleUi ui;
+
+  @override
+  State<_LocationSheet> createState() => _LocationSheetState();
+}
+
+class _LocationSheetState extends State<_LocationSheet> {
+  late final _city = TextEditingController(text: widget.ui.module.settings.city);
+  late final _country = TextEditingController(text: widget.ui.module.settings.country);
+
+  @override
+  void dispose() {
+    _city.dispose();
+    _country.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      LocationEditor(ui: widget.ui, city: _city, country: _country),
+      const SizedBox(height: 16),
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: FilledButton(
+          key: const ValueKey('location-save'),
+          onPressed: () async {
+            await saveTypedLocation(widget.ui, _city.text, _country.text);
+            if (context.mounted) Navigator.pop(context);
+          },
+          child: Text(MaterialLocalizations.of(context).saveButtonLabel),
+        ),
+      ),
+    ],
+  );
 }

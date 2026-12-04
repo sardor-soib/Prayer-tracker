@@ -4,7 +4,6 @@
   "tabToday": "Bugun",
   "tabHistory": "Tarix",
   "tabSettings": "Sozlamalar",
-  "comingSoon": "Tez orada",
   "modulePrayer": "Namoz",
   "fajr": "Bomdod",
   "dhuhr": "Peşin",
@@ -146,5 +145,10 @@
   "languagePhone": "Telefon tili",
   "langEn": "English",
   "langUz": "Özbekça",
-  "langRu": "Русский"
+  "langRu": "Русский",
+  "timesFailed": "Namoz vaqtlarini yuklab bölmadi. Şahar nomini va internetni tekşiring.",
+  "remindersInexact": "Eslatmalar keçikişi mumkin. Aniq signallarga ruxsat bering.",
+  "notificationsOff": "Bu ilova uçun bildirişnomalar öçirilgan.",
+  "openSettings": "Sozlamalarni oçiş",
+  "about": "Ilova haqida va litsenziyalar"
 }

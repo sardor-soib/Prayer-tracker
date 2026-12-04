@@ -42,6 +42,9 @@ class PrayerModuleUi extends ModuleUi {
   Widget todaySection(BuildContext c) => PrayerTodaySection(module: module, clock: clock);
 
   @override
+  Widget settingsSection(BuildContext c) => PrayerSettingsSection(ui: this);
+
+  @override
   List<SetupStep> setupSteps(BuildContext c) => prayerSetupSteps(this);
 
   @override

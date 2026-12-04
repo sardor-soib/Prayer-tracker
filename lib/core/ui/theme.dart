@@ -1,8 +1,15 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "Emerald, sharp" design tokens (design-system/styles.css). The only place raw colours live.
 const kRadius = 4.0;
 const kTabular = [FontFeature.tabularFigures()];
+
+/// Rubik's OFL text on Flutter's licence page (PLAN-008 D14). Call once from main().
+void addFontLicense() => LicenseRegistry.addLicense(() async* {
+  yield LicenseEntryWithLineBreaks(['Rubik'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+});
 
 ThemeData appTheme(Brightness b) {
   final cs = b == Brightness.light ? _light : _dark;

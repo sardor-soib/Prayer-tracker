@@ -77,8 +77,9 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
   return (module, repo);
 }
 
-/// Records seam calls in order: 'cancel' | 'schedule' | 'askNotif' | 'askExact' (PLAN-007 D2, D11).
+/// Records seam calls in order: 'cancel' | 'schedule' | 'askNotif' | 'askExact' | 'openSettings' (PLAN-007 D2, D11; PLAN-008 D15).
 /// [exact] = canScheduleExact; requestExact sets it to [grantExact] when not yet allowed.
+/// [enabled] = notificationsEnabled.
 class FakeNotifications extends Notifications {
   FakeNotifications({
     this.exact = true,
@@ -86,8 +87,9 @@ class FakeNotifications extends Notifications {
     this.grantNotif = true,
     this.grantExact = true,
     this.askError,
+    this.enabled = true,
   });
-  bool exact;
+  bool exact, enabled;
   final bool grantNotif, grantExact;
   final Object? error, askError;
   final calls = <String>[];
@@ -145,6 +147,15 @@ class FakeNotifications extends Notifications {
     calls.add('askExact');
     if (!exact) exact = grantExact;
     return exact;
+  }
+
+  @override
+  Future<bool> notificationsEnabled() async => enabled;
+
+  @override
+  Future<bool> openSettings() async {
+    calls.add('openSettings');
+    return true;
   }
 }
 

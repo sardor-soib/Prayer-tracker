@@ -17,11 +17,11 @@ void main() {
   final en = arb('en'), uz = arb('uz'), ru = arb('ru');
   final all = {'en': en, 'uz': uz, 'ru': ru};
 
-  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 103 keys (PLAN-005 +34, PLAN-006 +10, PLAN-007 +2, PLAN-008 step 1 +17), every value a non-empty String.
+  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 103 keys (PLAN-005 +34, PLAN-006 +10, PLAN-007 +2, PLAN-008 step 1 +17, step 2 +44, step 3 +5 -1 comingSoon = 151), every value a non-empty String.
   test('T15 same key set in en/uz/ru', () {
     expect(keysOf(uz), keysOf(en));
     expect(keysOf(ru), keysOf(en));
-    expect(keysOf(en).length, 147);
+    expect(keysOf(en).length, 151);
     for (final e in all.entries) {
       expect(e.value['@@locale'], e.key);
       for (final k in keysOf(e.value)) {
@@ -328,7 +328,6 @@ void main() {
   });
 
   // NFR-007 AC-1/AC-2, FR-018, PLAN-008 OQ-1 (owner-approved 2026-12-03): Step 2 keys per locale.
-  // The Step 3 half of L2 (remindersInexact, notificationsOff, no comingSoon) lands with Step 3.
   test('L2 setup keys: approved wording en/uz/ru', () {
     const keys = {
       'location': ['Location', 'Joylaşuv', 'Местоположение'],
@@ -361,6 +360,16 @@ void main() {
         'Дополнительные намазы',
       ],
       'languagePhone': ['Phone language', 'Telefon tili', 'Язык телефона'],
+      'remindersInexact': [
+        'Reminders may be late. Allow exact alarms.',
+        'Eslatmalar keçikişi mumkin. Aniq signallarga ruxsat bering.',
+        'Напоминания могут опаздывать. Разрешите точные будильники.',
+      ],
+      'notificationsOff': [
+        'Notifications are off for this app.',
+        'Bu ilova uçun bildirişnomalar öçirilgan.',
+        'Уведомления для приложения выключены.',
+      ],
       'startingPreview': [
         '{prayer}: {n} owed',
         '{prayer}: {n} ta qazo',
@@ -388,6 +397,10 @@ void main() {
       for (final ph in ['{prayer}', '{n}']) {
         expect(all[loc]!['startingPreview'], contains(ph), reason: '$loc $ph');
       }
+    }
+    // D11: the Settings placeholder string is deleted from every file.
+    for (final loc in locs) {
+      expect(all[loc]!.containsKey('comingSoon'), isFalse, reason: loc);
     }
     // New alphabet: no apostrophe letters in any uz value (schoolStandard en keeps Shafi'i).
     for (final k in keysOf(uz)) {
