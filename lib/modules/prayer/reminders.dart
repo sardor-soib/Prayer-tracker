@@ -32,7 +32,7 @@ Future<void> scheduleReminders(Settings s, TimesLookup timesFor, Notifications n
     if (plan.isEmpty) return;
     await askOnce(s, n);
     final exact = await n.canScheduleExact(); // read after asking, so this run uses the answer
-    final l = lookupAppLocalizations(_locale(s));
+    final l = lookupAppLocalizations(appLocale(s));
     for (final r in plan) {
       await n.schedule(r.id, r.at, prayerName(l, r.item), l.reminderBody, l.reminderChannel, exact: exact);
     }
@@ -53,7 +53,8 @@ Future<void> askOnce(Settings s, Notifications n) async {
 }
 
 /// What MaterialApp resolves with `locale: null` for the app's language-only locales (D6).
-Locale _locale(Settings s) {
+/// Shared with the home widget (PLAN-009 D3).
+Locale appLocale(Settings s) {
   if (s.locale != null) return Locale(s.locale!);
   const supported = {'en', 'uz', 'ru'};
   for (final l in WidgetsBinding.instance.platformDispatcher.locales) {
