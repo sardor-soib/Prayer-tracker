@@ -15,6 +15,18 @@ void main() {
   });
   tearDown(() => db.close());
 
+  /// Every row of box, qada_log and day, ordered.
+  Future<List<List<Map<String, Object?>>>> snapshot() async => [
+    await db.query('box', orderBy: 'module, item, date'),
+    await db.query('qada_log', orderBy: 'id'),
+    await db.query('day', orderBy: 'date'),
+  ];
+
+  /// Fault injection: the next [event] statement aborts with a DatabaseException.
+  Future<void> failOn(String event) => db.execute(
+    "CREATE TRIGGER fail $event BEGIN SELECT RAISE(ABORT, 'x'); END",
+  );
+
   Future<void> owe(String item, List<String> dates) async {
     for (final d in dates) {
       await repo.set('prayer', item, d, BoxState.owed);
@@ -111,11 +123,6 @@ void main() {
       await repo.set('prayer', 'dhuhr', '2026-11-30', BoxState.ada);
       await repo.fillLatestOwed('prayer', 'fajr');
       await repo.setMenstrual('2026-11-29', true);
-      Future<List<List<Map<String, Object?>>>> snapshot() async => [
-        await db.query('box', orderBy: 'module, item, date'),
-        await db.query('qada_log', orderBy: 'id'),
-        await db.query('day', orderBy: 'date'),
-      ];
       final before = await snapshot();
       expect(before.map((t) => t.length), [3, 1, 1]);
       const dup = Box('prayer', 'isha', '2026-10-01', BoxState.ada);
@@ -249,4 +256,71 @@ void main() {
     final owed = await repo.owedCounts('prayer', items);
     expect(owed.values.fold<int>(0, (s, v) => s + v), total - 1000);
   }, timeout: const Timeout(Duration(minutes: 2)));
+
+  // NFR-002 AC-4: fillLatestOwed rolls back the box update when the log insert fails.
+  test('V8 fillLatestOwed failing at the log insert changes nothing', () async {
+    await owe('fajr', ['2026-11-29', '2026-11-30']);
+    await failOn('BEFORE INSERT ON qada_log');
+    final before = await snapshot();
+    await expectLater(
+      repo.fillLatestOwed('prayer', 'fajr'),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect(await snapshot(), before);
+    expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.owed);
+  });
+
+  // NFR-002 AC-4: undoLastFill rolls back the log delete when the box update fails.
+  test('V9 undoLastFill failing at the box update changes nothing', () async {
+    await owe('fajr', ['2026-11-30']);
+    await repo.fillLatestOwed('prayer', 'fajr');
+    await failOn('BEFORE UPDATE ON box');
+    final before = await snapshot();
+    await expectLater(
+      repo.undoLastFill('prayer', 'fajr'),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect(await snapshot(), before);
+    expect(await db.query('qada_log'), hasLength(1));
+    await db.execute('DROP TRIGGER fail');
+    expect(await repo.undoLastFill('prayer', 'fajr'), isTrue);
+    expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.owed);
+  });
+
+  // NFR-002 AC-4: replaceGenerated failing at the re-log rolls back the delete and insert.
+  test('V10 replaceGenerated failing at the re-log changes nothing', () async {
+    const gen = [
+      Box('prayer', 'fajr', '2026-11-29', BoxState.owed, generated: true),
+      Box('prayer', 'fajr', '2026-11-30', BoxState.owed, generated: true),
+    ];
+    await repo.replaceGenerated('prayer', gen);
+    await repo.fillLatestOwed('prayer', 'fajr');
+    await failOn('BEFORE INSERT ON qada_log');
+    final before = await snapshot();
+    expect(before.map((t) => t.length), [2, 1, 0]);
+    await expectLater(
+      repo.replaceGenerated('prayer', gen),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect(await snapshot(), before);
+  });
+
+  // NFR-002 AC-4, ADR-018 B: setMenstrual with items rolls back the day flag when a box move fails.
+  test('V11 setMenstrual with items failing at the box update changes nothing', () async {
+    await repo.set('prayer', 'fajr', '2026-11-30', BoxState.open);
+    await failOn('BEFORE UPDATE ON box');
+    final before = await snapshot();
+    await expectLater(
+      repo.setMenstrual(
+        '2026-11-30',
+        true,
+        module: 'prayer',
+        items: ['fajr'],
+      ),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect(await snapshot(), before);
+    expect(await db.query('day'), isEmpty);
+    expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.open);
+  });
 }

@@ -9,6 +9,19 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../helpers/db.dart';
 
+/// Fault injection: throws before or after closing the given day.
+class _Flaky extends PrayerModule {
+  String? failBefore, failAfter;
+  _Flaky(super.repo, super.settings, super.timesFor);
+
+  @override
+  Future<void> closeDay(String d, BoxRepo r, Settings s) async {
+    if (d == failBefore) throw StateError('x');
+    await super.closeDay(d, r, s);
+    if (d == failAfter) throw StateError('x');
+  }
+}
+
 void main() {
   setUpAll(useFfi);
   late Database db;
@@ -71,5 +84,38 @@ void main() {
     expect(s.lastChecked('prayer'), '2026-11-30');
     await runDayCheck(DateTime(2026, 12, 2, 10), [m], repo, s);
     expect(await totalOwed(), 6);
+  });
+
+  // FR-002.1, NFR-002 AC-3: a close that fails keeps the marker before it; a rerun closes each day once.
+  test('V6 failure before a close resumes at that day, none skipped or doubled', () async {
+    final f = _Flaky(repo, s, (_) async => null)..failBefore = '2026-11-29';
+    await s.setLastChecked('prayer', '2026-11-27');
+    await expectLater(runDayCheck(DateTime(2026, 12, 1, 10), [f], repo, s), throwsStateError);
+    expect(s.lastChecked('prayer'), '2026-11-28');
+    expect(await totalOwed(), 6);
+    f.failBefore = null;
+    await runDayCheck(DateTime(2026, 12, 1, 10), [f], repo, s);
+    expect(s.lastChecked('prayer'), '2026-11-30');
+    expect(await totalOwed(), 18);
+    for (final d in ['2026-11-28', '2026-11-29', '2026-11-30']) {
+      final owed = (await repo.range('prayer', d, d)).where((b) => b.state == BoxState.owed);
+      expect(owed, hasLength(6), reason: d);
+    }
+  });
+
+  // US-005 AC-4, NFR-002 AC-3: a crash after a close but before the marker re-closes idempotently.
+  test('V7 crash after close, before the marker: re-close owes nothing twice', () async {
+    final f = _Flaky(repo, s, (_) async => null)..failAfter = '2026-11-29';
+    await s.setLastChecked('prayer', '2026-11-27');
+    await f.setAda('fajr', '2026-11-29', true);
+    await expectLater(runDayCheck(DateTime(2026, 12, 1, 10), [f], repo, s), throwsStateError);
+    expect(s.lastChecked('prayer'), '2026-11-28');
+    expect((await repo.range('prayer', '2026-11-29', '2026-11-29')).where((b) => b.state == BoxState.owed),
+        hasLength(5));
+    f.failAfter = null;
+    await runDayCheck(DateTime(2026, 12, 1, 10), [f], repo, s);
+    expect(await totalOwed(), 17);
+    expect(await repo.get('prayer', 'fajr', '2026-11-29'), BoxState.ada);
+    expect(s.lastChecked('prayer'), '2026-11-30');
   });
 }

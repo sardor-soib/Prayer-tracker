@@ -326,6 +326,34 @@ void main() {
     });
   }
 
+  // FR-017.2 AC-1, US-024 AC-2: a write failing mid-import rolls back; old history intact, fixed error.
+  testWidgets('V12 import failing inside the transaction -> error, nothing changed', (
+    t,
+  ) async {
+    final f = FakeFiles()..toPick = bytes(validCsv);
+    final (_, repo) = await pumpHistory(
+      t,
+      f,
+      seed: (m, r) async {
+        await r.set('prayer', 'isha', '2026-11-30', BoxState.ada);
+        await r.db.execute(
+          "CREATE TRIGGER fail BEFORE INSERT ON box BEGIN SELECT RAISE(ABORT, 'x'); END",
+        );
+      },
+    );
+    final before = await snapshot(repo);
+    await menu(t, 'menu-import');
+    await tap(t, key('import-replace'));
+    expect(find.text(invalidMsg), findsOneWidget);
+    expect(find.text('History imported'), findsNothing);
+    expect(await snapshot(repo), before);
+    expect(await repo.get('prayer', 'isha', '2026-11-30'), BoxState.ada);
+    for (final b in fileBoxes) {
+      expect(await repo.get(b.module, b.item, b.date), isNull);
+    }
+    expect(t.takeException(), isNull);
+  });
+
   // Control for F5: the padded file is valid apart from its size.
   test('F5 control: padded valid file parses without the cap', () {
     expect(parseCsv('$validCsv\n\n\n', known)?.boxes, fileBoxes);
