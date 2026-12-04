@@ -51,9 +51,14 @@ Future<void> widgetCallback(Uri? uri) async {
   }
 }
 
+Future<void> _taps = Future.value(); // one background isolate: taps apply one at a time (W-4)
+
 /// Applies a widget tap (PLAN-009 D7): only `prayertracker://tick|fill?item=..&day=<current prayer day>` writes.
-/// Then re-syncs (no-op before setup). Never throws.
-Future<void> handleTap(Uri? uri, PrayerModule m, WidgetHost h, DateTime now) async {
+/// Then re-syncs (no-op before setup). Never throws. Taps are chained, so a double tap toggles twice (PLAN-010 D4).
+Future<void> handleTap(Uri? uri, PrayerModule m, WidgetHost h, DateTime now) =>
+    _taps = _taps.catchError((_) {}).then((_) => _applyTap(uri, m, h, now)); // one failed tap never blocks the next
+
+Future<void> _applyTap(Uri? uri, PrayerModule m, WidgetHost h, DateTime now) async {
   final s = m.settings;
   if (!s.setupDone) return;
   try {

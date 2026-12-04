@@ -603,6 +603,16 @@ void main() {
       expect(byId(last(h)['items'], 'asr')['done'], isFalse);
     });
 
+    // FR-015, US-021 (PLAN-010 V5, W-4): two quick taps apply one after the other, so the box toggles twice.
+    test('V5 double tick is serialized', () async {
+      final m = await module({});
+      final h = FakeWidgetHost();
+      await Future.wait([handleTap(tick('asr'), m, h, at14), handleTap(tick('asr'), m, h, at14)]);
+      expect(await m.repo.get('prayer', 'asr', '2026-12-01'), BoxState.open);
+      expect(h.pushes, hasLength(2));
+      expect([for (final p in h.pushes) byId((jsonDecode(p) as Map)['items'], 'asr')['done']], [true, false]);
+    });
+
     // ADR-018, D7: a menstrual box that is ticked becomes ada (same as Today).
     test('T1 tick on a menstrual box: ada', () async {
       final m = await module({});
