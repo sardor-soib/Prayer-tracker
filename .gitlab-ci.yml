@@ -16,6 +16,8 @@ build-apk:
     paths: [.flutter, .pub-cache, .gradle-home]
   before_script:
     - apt-get update -qq && apt-get install -y -qq libsqlite3-dev unzip xz-utils > /dev/null # sqflite ffi tests need libsqlite3
+    # shortcut: the GitLab connector stores text only, so the launcher PNGs are base64 text on GitLab; upload the real PNGs in the web UI to drop this.
+    - for f in android/app/src/main/res/mipmap-*/ic_launcher.png; do head -c4 "$f" | grep -q PNG || { base64 -d "$f" > "$f.tmp" && mv "$f.tmp" "$f"; }; done
     - '[ -x .flutter/bin/flutter ] || git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git .flutter'
     - git config --global --add safe.directory "$CI_PROJECT_DIR/.flutter"
     - export PATH="$CI_PROJECT_DIR/.flutter/bin:$PATH"
