@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_ada"
+    android:description="@string/widget_ada_desc"
     android:minWidth="250dp"
     android:minHeight="40dp"
     android:targetCellWidth="4"

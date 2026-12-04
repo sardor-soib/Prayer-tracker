@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -232,6 +233,73 @@ void main() {
       'setViewVisibility(QADA[i], View.VISIBLE)',
     ]) {
       expect(kt, contains(s), reason: s);
+    }
+  });
+
+  // FR-018, NFR-007 (PLAN-010 V16, W-1): launcher and widget labels come from string resources.
+  test('V16 manifest labels use string resources', () {
+    final xml = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    expect(xml, contains('android:label="@string/app_name"'));
+    expect(xml, isNot(contains('android:label="prayer_tracker"')));
+    final receivers = [
+      for (final m in RegExp(
+        r'<receiver\b[^>]*?(?:/>|>[\s\S]*?</receiver>)',
+      ).allMatches(xml))
+        m[0]!,
+    ];
+    for (final (cls, x) in [
+      ('AdaWidget', 'ada'),
+      ('QadaWidget', 'qada'),
+      ('CombinedWidget', 'combined'),
+    ]) {
+      final r = receivers.singleWhere((r) => r.contains('.$cls"'));
+      expect(r, contains('android:label="@string/widget_${x}_label"'),
+          reason: cls);
+    }
+  });
+
+  // FR-018 (PLAN-010 V17): widget picker descriptions.
+  test('V17 widget info has a description', () {
+    for (final x in ['ada', 'qada', 'combined']) {
+      expect(
+        File('android/app/src/main/res/xml/widget_${x}_info.xml')
+            .readAsStringSync(),
+        contains('android:description="@string/widget_${x}_desc"'),
+        reason: x,
+      );
+    }
+  });
+
+  // FR-018, NFR-007 (PLAN-010 V18): same 7 names per language; app and Ada/Qada names equal the ARB.
+  test('V18 strings.xml per language match the ARB', () {
+    const names = {
+      'app_name',
+      'widget_ada_label',
+      'widget_qada_label',
+      'widget_combined_label',
+      'widget_ada_desc',
+      'widget_qada_desc',
+      'widget_combined_desc',
+    };
+    for (final (dir, lang) in [
+      ('values', 'en'),
+      ('values-uz', 'uz'),
+      ('values-ru', 'ru'),
+    ]) {
+      final xml = File('android/app/src/main/res/$dir/strings.xml')
+          .readAsStringSync();
+      final s = {
+        for (final m in RegExp(r'<string name="([^"]+)">([^<]*)</string>')
+            .allMatches(xml))
+          m[1]!: m[2]!.replaceAll(r"\'", "'"),
+      };
+      expect(s.keys.toSet(), names, reason: dir);
+      final arb = jsonDecode(File('lib/l10n/app_$lang.arb').readAsStringSync())
+          as Map<String, dynamic>;
+      expect(s['app_name'], arb['appTitle'], reason: dir);
+      expect(s['widget_ada_label'], arb['sectionAda'], reason: dir);
+      expect(s['widget_qada_label'], arb['sectionQada'], reason: dir);
     }
   });
 }

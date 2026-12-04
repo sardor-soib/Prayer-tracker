@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App and widget-picker names (PLAN-010 W-1); app_name and the Ada/Qada labels match the ARB. -->
+    <string name="app_name">Prayer Tracker</string>
+    <string name="widget_ada_label">Ada</string>
+    <string name="widget_qada_label">Qada</string>
+    <string name="widget_combined_label">Ada and Qada</string>
+    <string name="widget_ada_desc">Tick today\'s prayers on time</string>
+    <string name="widget_qada_desc">Make up one missed prayer per tap</string>
+    <string name="widget_combined_desc">Ada, qada left and the next prayer time</string>
+</resources>

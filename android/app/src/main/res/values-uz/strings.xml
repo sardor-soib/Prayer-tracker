@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Namoz qaydi</string>
+    <string name="widget_ada_label">Ado</string>
+    <string name="widget_qada_label">Qazo</string>
+    <string name="widget_combined_label">Ado va Qazo</string>
+    <string name="widget_ada_desc">Bugungi namozlarni öz vaqtida belgilang</string>
+    <string name="widget_qada_desc">Har bosişda bitta qazo kamayadi</string>
+    <string name="widget_combined_desc">Ado, qolgan qazo va keyingi namoz vaqti</string>
+</resources>
