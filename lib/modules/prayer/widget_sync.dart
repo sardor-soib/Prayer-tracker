@@ -1,14 +1,21 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/box.dart';
+import '../../core/box_repo.dart';
 import '../../core/dates.dart';
+import '../../core/db.dart';
+import '../../core/settings.dart';
 import '../../core/ui/l10n_dates.dart';
 import '../../l10n/app_localizations.dart';
+import '../../modules.dart';
 import 'prayer_module.dart';
 import 'reminders.dart';
+import 'times.dart';
 import 'today_section.dart';
 
 const kWidgetKey = 'data';
@@ -28,10 +35,41 @@ class WidgetHost {
   }
 }
 
-/// Background tap entry point (PLAN-009 D8).
-// shortcut: no-op until Step 3 adds handleTap; registering it now is harmless.
+/// Background tap entry point (PLAN-009 D8): cache-only times, no network, no day check (OQ-3 A).
 @pragma('vm:entry-point')
-Future<void> widgetCallback(Uri? uri) async {}
+Future<void> widgetCallback(Uri? uri) async {
+  try {
+    WidgetsFlutterBinding.ensureInitialized(); // appLocale reads WidgetsBinding.instance
+    final s = Settings(await SharedPreferences.getInstance());
+    await s.p.reload(); // the app may have changed prefs since this engine cached them (ADR-017)
+    // Never close: sqflite_android shares this native handle with the running app.
+    final db = await openAppDb(moduleMigrations: moduleMigrations);
+    final m = PrayerModule(BoxRepo(db), s, TimesRepo(db, http.Client(), s).forDate);
+    await handleTap(uri, m, const WidgetHost(), DateTime.now());
+  } catch (e) {
+    debugPrint('widget callback failed: ${e.runtimeType}'); // no message: may hold dates (NFR-004)
+  }
+}
+
+/// Applies a widget tap (PLAN-009 D7): only `prayertracker://tick|fill?item=..&day=<current prayer day>` writes.
+/// Then re-syncs (no-op before setup). Never throws.
+Future<void> handleTap(Uri? uri, PrayerModule m, WidgetHost h, DateTime now) async {
+  final s = m.settings;
+  if (!s.setupDone) return;
+  try {
+    final item = uri?.queryParameters['item'], day = uri?.queryParameters['day'];
+    if (uri != null && uri.scheme == 'prayertracker' && item != null && day == await m.prayerDay(now)) {
+      if (uri.host == 'tick' && m.items(s).contains(item)) {
+        await m.setAda(item, day!, await m.repo.get(m.id, item, day) != BoxState.ada);
+      } else if (uri.host == 'fill' && m.qadaItems(s).contains(item)) {
+        await m.repo.fillLatestOwed(m.id, item); // Today's path: logs qada_log so undoLastFill reverts it
+      }
+    }
+  } catch (e) {
+    debugPrint('widget tap failed: ${e.runtimeType}'); // no message: may hold dates (NFR-004)
+  }
+  await syncWidget(m, h, now);
+}
 
 /// The widget JSON (PLAN-009 D1, owner OQ-4): names, times, ada ticks and qada total only (NFR-004).
 Future<String> widgetData(PrayerModule m, AppLocalizations l, DateTime now) async {

@@ -569,4 +569,272 @@ void main() {
       expect(left(h), await owed(m));
     });
   });
+
+  group('T widget tap and fill callback (Step 3, handleTap)', () {
+    Uri tick(String item, [String day = '2026-12-01']) =>
+        Uri.parse('prayertracker://tick?item=$item&day=$day');
+    Uri fill(String item, [String day = '2026-12-01']) =>
+        Uri.parse('prayertracker://fill?item=$item&day=$day');
+
+    /// Every row of every history table, to prove a tap wrote nothing.
+    Future<List<Object>> snap(PrayerModule m) async => [
+      for (final t in ['box', 'qada_log', 'day'])
+        await m.repo.db.query(t, orderBy: 'rowid'),
+    ];
+    Map<String, dynamic> last(FakeWidgetHost h) =>
+        jsonDecode(h.pushes.last) as Map<String, dynamic>;
+    Future<int> owedFajr(PrayerModule m) async =>
+        (await m.repo.owedCounts('prayer', ['fajr']))['fajr'] ?? 0;
+
+    // FR-015.2, US-021 AC-2, D7: tick toggles ada for the current prayer day, then pushes the new state.
+    test('T1 tick asr: ada, pushed done; again: open', () async {
+      final m = await module({});
+      final h = FakeWidgetHost();
+      await handleTap(tick('asr'), m, h, at14);
+      expect(await m.repo.get('prayer', 'asr', '2026-12-01'), BoxState.ada);
+      expect(h.calls, ['push']);
+      expect(byId(last(h)['items'], 'asr')['done'], isTrue);
+      await handleTap(tick('asr'), m, h, at14);
+      expect(
+        await m.repo.get('prayer', 'asr', '2026-12-01'),
+        BoxState.open,
+      ); // today is not closed (ADR-014)
+      expect(h.pushes, hasLength(2));
+      expect(byId(last(h)['items'], 'asr')['done'], isFalse);
+    });
+
+    // ADR-018, D7: a menstrual box that is ticked becomes ada (same as Today).
+    test('T1 tick on a menstrual box: ada', () async {
+      final m = await module({});
+      await m.repo.set('prayer', 'dhuhr', '2026-12-01', BoxState.menstrual);
+      await handleTap(tick('dhuhr'), m, FakeWidgetHost(), at14);
+      expect(await m.repo.get('prayer', 'dhuhr', '2026-12-01'), BoxState.ada);
+    });
+
+    // FR-006.3, D7 boundary: qiyam (on) and witr (on) can be ticked; only that box is written.
+    test('T1 tick qiyam and witr when enabled', () async {
+      final m = await module({'witr': true, 'qiyam': true});
+      await handleTap(tick('qiyam'), m, FakeWidgetHost(), at14);
+      await handleTap(tick('witr'), m, FakeWidgetHost(), at14);
+      expect(await m.repo.get('prayer', 'qiyam', '2026-12-01'), BoxState.ada);
+      expect(await m.repo.get('prayer', 'witr', '2026-12-01'), BoxState.ada);
+      expect(await m.repo.db.query('box'), hasLength(2));
+    });
+
+    // NFR-002, FR-015.4, D7: a stale day writes nothing for either date but still pushes.
+    test('T2 stale day: no write, still pushes', () async {
+      final m = await module({});
+      final h = FakeWidgetHost();
+      await handleTap(tick('asr', '2026-11-30'), m, h, at14);
+      expect(await m.repo.get('prayer', 'asr', '2026-11-30'), isNull);
+      expect(await m.repo.get('prayer', 'asr', '2026-12-01'), isNull);
+      expect(h.pushes, hasLength(1));
+    });
+
+    // NFR-002, D7 boundary: a future day (tomorrow) is not the current prayer day either.
+    test('T2 future day: no write, still pushes', () async {
+      final m = await module({});
+      final h = FakeWidgetHost();
+      await handleTap(tick('asr', '2026-12-02'), m, h, at14);
+      expect(await m.repo.db.query('box'), isEmpty);
+      expect(h.pushes, hasLength(1));
+    });
+
+    // FR-003, D7 boundary: before Fajr the prayer day is still yesterday, so day=12-01 toggles 12-01.
+    test('T2 before Fajr: day=12-01 toggles 12-01', () async {
+      final m = await module({});
+      final h = FakeWidgetHost();
+      final early = DateTime(2026, 12, 2, 4);
+      await handleTap(tick('isha'), m, h, early);
+      expect(await m.repo.get('prayer', 'isha', '2026-12-01'), BoxState.ada);
+      expect(await m.repo.get('prayer', 'isha', '2026-12-02'), isNull);
+      expect(last(h)['day'], '2026-12-01');
+      // and the 12-02 tap at 04:00 is stale
+      await handleTap(tick('fajr', '2026-12-02'), m, h, early);
+      expect(await m.repo.get('prayer', 'fajr', '2026-12-02'), isNull);
+    });
+
+    // ADR-011, NFR-002, Security Considerations: invalid or hostile URIs write nothing, never throw, still push.
+    group('T3 trust checks', () {
+      final bad = <String, Uri?>{
+        'null uri': null,
+        'wrong scheme': Uri.parse('https://tick?item=asr&day=2026-12-01'),
+        'no scheme': Uri.parse('tick?item=asr&day=2026-12-01'),
+        'wrong host': Uri.parse(
+          'prayertracker://undo?item=fajr&day=2026-12-01',
+        ),
+        'empty host': Uri.parse('prayertracker:///?item=asr&day=2026-12-01'),
+        'tick unknown item': tick('foo'),
+        'fill unknown item': fill('foo'),
+        'tick witr while off': tick('witr'),
+        'tick qiyam while off': tick('qiyam'),
+        'fill witr while off': fill('witr'),
+        'fill qiyam (never a qada item)': fill('qiyam'),
+        'missing item': Uri.parse('prayertracker://tick?day=2026-12-01'),
+        'empty item': tick(''),
+        'missing day': Uri.parse('prayertracker://tick?item=asr'),
+        'fill missing day': Uri.parse('prayertracker://fill?item=fajr'),
+        'empty day': tick('asr', ''),
+        'garbage day': tick('asr', 'not-a-date'),
+        'day with time': tick('asr', '2026-12-01T14:00'),
+        'item case differs': tick('ASR'),
+        'sql in item (tick)': Uri(
+          scheme: 'prayertracker',
+          host: 'tick',
+          queryParameters: {'item': "asr'--", 'day': '2026-12-01'},
+        ),
+        'sql in item (fill)': Uri(
+          scheme: 'prayertracker',
+          host: 'fill',
+          queryParameters: {'item': "fajr' OR 1=1", 'day': '2026-12-01'},
+        ),
+        'sql in day': Uri(
+          scheme: 'prayertracker',
+          host: 'tick',
+          queryParameters: {'item': 'asr', 'day': "2026-12-01' OR '1'='1"},
+        ),
+        'very long item': tick('a' * 100000),
+        'very long day': tick('asr', '2026-12-01${'9' * 100000}'),
+        'unicode item': tick('فجر'),
+      };
+      for (final MapEntry(key: name, value: uri) in bad.entries) {
+        test(name, () async {
+          // witr owed + qiyam "owed" seeded so a missing item check would fill something.
+          final m = await module({
+            'witr': false,
+            'qiyam': name.contains('qiyam (never'),
+          });
+          for (final i in ['fajr', 'witr', 'qiyam']) {
+            await m.repo.set('prayer', i, '2026-11-30', BoxState.owed);
+          }
+          final before = await snap(m);
+          final h = FakeWidgetHost();
+          await expectLater(handleTap(uri, m, h, at14), completes);
+          expect(await snap(m), before);
+          expect(h.pushes, hasLength(1)); // D7: every post-setup tap re-syncs
+        });
+      }
+    });
+
+    // T4, PLAN-008 D2, D7: before setup neither tick nor fill writes and nothing is pushed.
+    test('T4 before setup: no write, no push', () async {
+      final m = await module({'setupDone': false});
+      await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
+      final before = await snap(m);
+      final h = FakeWidgetHost();
+      for (final u in [tick('asr'), fill('fajr'), null]) {
+        await expectLater(handleTap(u, m, h, at14), completes);
+      }
+      expect(await snap(m), before);
+      expect(h.calls, isEmpty);
+    });
+
+    // FR-005, FR-015.1, D7, owner OQ-4: fill turns the newest owed box into qada, logs it, total drops.
+    test('T5 fill: newest owed -> qada, qada_log row, total drops', () async {
+      final m = await module({});
+      await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.owed);
+      await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
+      final h = FakeWidgetHost();
+      await handleTap(fill('fajr'), m, h, at14);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-30'), BoxState.qada);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-29'), BoxState.owed);
+      final log = await m.repo.db.query('qada_log');
+      expect(log, hasLength(1));
+      expect(log.single['item'], 'fajr');
+      expect(log.single['box_date'], '2026-11-30');
+      expect(await owedFajr(m), 1);
+      expect(h.pushes, hasLength(1));
+      expect(last(h)['total'], 'Qada left: 1');
+      expect(
+        await m.repo.get('prayer', 'fajr', '2026-12-01'),
+        isNull,
+      ); // today untouched
+    });
+
+    // FR-005, US-006, D7: Today's long-press undo (undoLastFill) reverses a widget fill.
+    test('T5 undoLastFill reverses a widget fill', () async {
+      final m = await module({});
+      await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.owed);
+      await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
+      await handleTap(fill('fajr'), m, FakeWidgetHost(), at14);
+      expect(await m.repo.undoLastFill('prayer', 'fajr'), isTrue);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-30'), BoxState.owed);
+      expect(await m.repo.db.query('qada_log'), isEmpty);
+      expect(await owedFajr(m), 2);
+    });
+
+    // FR-005, D7 boundary: two fills take the two newest, then a third with 0 owed writes nothing.
+    test(
+      'T5 fill until 0 owed, then a fill writes nothing but pushes',
+      () async {
+        final m = await module({});
+        await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.owed);
+        await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
+        final h = FakeWidgetHost();
+        await handleTap(fill('fajr'), m, h, at14);
+        await handleTap(fill('fajr'), m, h, at14);
+        expect(await owedFajr(m), 0);
+        expect(last(h)['total'], 'Qada left: 0');
+        final before = await snap(m);
+        await handleTap(fill('fajr'), m, h, at14);
+        expect(await snap(m), before);
+        expect(h.pushes, hasLength(3));
+      },
+    );
+
+    // FR-005, D7: fill with nothing owed at all writes nothing and still pushes.
+    test('T5 fill with 0 owed: no write, still pushes', () async {
+      final m = await module({});
+      final h = FakeWidgetHost();
+      await handleTap(fill('fajr'), m, h, at14);
+      expect(await snap(m), [[], [], []]);
+      expect(h.pushes, hasLength(1));
+      expect(last(h)['total'], 'Qada left: 0');
+    });
+
+    // FR-006.3, D7: witr can be filled while Witr is on.
+    test('T5 fill witr when on', () async {
+      final m = await module({'witr': true});
+      await m.repo.set('prayer', 'witr', '2026-11-30', BoxState.owed);
+      await handleTap(fill('witr'), m, FakeWidgetHost(), at14);
+      expect(await m.repo.get('prayer', 'witr', '2026-11-30'), BoxState.qada);
+    });
+
+    // NFR-002, D7: a stale-day fill writes nothing and still pushes.
+    test('T5 stale-day fill: no write, still pushes', () async {
+      final m = await module({});
+      await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
+      final before = await snap(m);
+      final h = FakeWidgetHost();
+      await handleTap(fill('fajr', '2026-11-30'), m, h, at14);
+      expect(await snap(m), before);
+      expect(h.pushes, hasLength(1));
+      expect(last(h)['total'], 'Qada left: 1');
+    });
+
+    // OQ-3 A, ADR-006: no runDayCheck in the tap; lastChecked and an unclosed past day stay as they were.
+    test('no day check: lastChecked unchanged, 11-30 stays unclosed', () async {
+      final m = await module({'lastChecked.prayer': '2026-11-29'});
+      await m.repo.set('prayer', 'fajr', '2026-11-28', BoxState.owed);
+      final h = FakeWidgetHost();
+      await handleTap(tick('asr'), m, h, at14);
+      await handleTap(fill('fajr'), m, h, at14);
+      expect(m.settings.lastChecked('prayer'), '2026-11-29');
+      expect(await m.repo.range('prayer', '2026-11-30', '2026-11-30'), isEmpty);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-28'), BoxState.qada);
+      expect(await m.repo.get('prayer', 'asr', '2026-12-01'), BoxState.ada);
+      expect(
+        last(h)['total'],
+        'Qada left: 0',
+      ); // 11-30 not counted until app open
+    });
+
+    // D7, NFR-004: a failing host does not make handleTap throw, and the write still lands.
+    test('host throws: write kept, no throw', () async {
+      final m = await module({});
+      final h = FakeWidgetHost(error: StateError('x'));
+      await expectLater(handleTap(tick('asr'), m, h, at14), completes);
+      expect(await m.repo.get('prayer', 'asr', '2026-12-01'), BoxState.ada);
+    });
+  });
 }
