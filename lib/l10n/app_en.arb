@@ -260,5 +260,8 @@
   "openSettings": "Open settings",
   "about": "About and licences",
   "widgetQadaTitle": "Qada prayers",
-  "@widgetQadaTitle": {"description": "Home-screen widget title over the qada buttons."}
+  "@widgetQadaTitle": {"description": "Home-screen widget title over the qada buttons."},
+  "qadaFilled": "{name} made up · {count} left",
+  "@qadaFilled": {"description": "Snackbar after a qada tap on Today.", "placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}},
+  "undo": "Undo"
 }

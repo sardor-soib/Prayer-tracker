@@ -152,5 +152,7 @@
   "notificationsOff": "Уведомления для приложения выключены.",
   "openSettings": "Открыть настройки",
   "about": "О приложении и лицензии",
-  "widgetQadaTitle": "Намазы каза"
+  "widgetQadaTitle": "Намазы каза",
+  "qadaFilled": "{name} восполнен · осталось {count}",
+  "undo": "Отменить"
 }

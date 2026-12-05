@@ -152,5 +152,7 @@
   "notificationsOff": "Bu ilova uçun bildirişnomalar öçirilgan.",
   "openSettings": "Sozlamalarni oçiş",
   "about": "Ilova haqida va litsenziyalar",
-  "widgetQadaTitle": "Qazo namozlari"
+  "widgetQadaTitle": "Qazo namozlari",
+  "qadaFilled": "{name} qazo qilindi · {count} qoldi",
+  "undo": "Bekor qilish"
 }

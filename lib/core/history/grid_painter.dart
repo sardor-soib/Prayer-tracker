@@ -1,10 +1,15 @@
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/day_cell.dart';
+import '../ui/theme.dart';
+
 /// GitHub-style day grid: columns are weeks, rows Mon..Sun (design `.activity`).
 class GridPainter extends CustomPainter {
   GridPainter({
     required this.colors,
+    required this.marks,
+    required this.ac,
     required this.labels,
     required this.tappable,
     required this.today,
@@ -15,6 +20,8 @@ class GridPainter extends CustomPainter {
 
   /// Column-major, 7 per week, Mon..Sun.
   final List<Color> colors;
+  final List<DayMark> marks; // same order as colors
+  final AppColors ac;
 
   /// Semantics label per cell; null = no node (future days).
   final List<String?> labels;
@@ -40,17 +47,15 @@ class GridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final fill = Paint();
     for (var i = 0; i < colors.length; i++) {
-      if (i == today) continue;
-      canvas.drawRRect(RRect.fromRectAndRadius(rectOf(i), const Radius.circular(2)), fill..color = colors[i]);
+      if (i != today) paintDayCell(canvas, rectOf(i), colors[i], marks[i], ac);
     }
     if (today >= 0 && today < colors.length) {
       final stroke = Paint()
         ..color = outline
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1;
-      final path = Path()..addRRect(RRect.fromRectAndRadius(rectOf(today).deflate(.5), const Radius.circular(2)));
+      final path = Path()..addRRect(RRect.fromRectAndRadius(rectOf(today).deflate(.5), const Radius.circular(4)));
       final dashed = Path();
       for (final m in path.computeMetrics()) {
         for (double d = 0; d < m.length; d += 5) {
@@ -79,7 +84,11 @@ class GridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(GridPainter oldDelegate) =>
-      oldDelegate.colors != colors || oldDelegate.today != today || oldDelegate.outline != outline;
+      oldDelegate.colors != colors ||
+      oldDelegate.marks != marks ||
+      oldDelegate.ac != ac ||
+      oldDelegate.today != today ||
+      oldDelegate.outline != outline;
 
   @override
   bool shouldRebuildSemantics(GridPainter oldDelegate) =>

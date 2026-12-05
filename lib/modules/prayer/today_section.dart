@@ -105,6 +105,20 @@ class _PrayerTodaySectionState extends State<PrayerTodaySection> {
     widget.onWrite?.call();
   }
 
+  /// Tap fill: write, then say what was made up and offer Undo (design critique; the long-press still undoes too).
+  Future<void> _fill(String item) async {
+    final m = widget.module, l = AppLocalizations.of(context), messenger = ScaffoldMessenger.of(context);
+    final filled = m.repo.fillLatestOwed(m.id, item);
+    await _write(filled);
+    if (!await filled || !mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(l.qadaFilled(prayerName(l, item), _d?.owed[item] ?? 0)),
+        action: SnackBarAction(label: l.undo, onPressed: () => _write(m.repo.undoLastFill(m.id, item))),
+      ));
+  }
+
   String _hm(DateTime t) => MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(t),
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
 
@@ -233,7 +247,7 @@ class _PrayerTodaySectionState extends State<PrayerTodaySection> {
                     child: InkWell(
                       key: ValueKey('qada-$i'),
                       borderRadius: BorderRadius.circular(kRadius),
-                      onTap: () => _write(m.repo.fillLatestOwed(m.id, i)),
+                      onTap: () => _fill(i),
                       onLongPress: () => _write(m.repo.undoLastFill(m.id, i)),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),

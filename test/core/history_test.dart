@@ -4,6 +4,7 @@ import 'package:prayer_tracker/core/box.dart';
 import 'package:prayer_tracker/core/box_repo.dart';
 import 'package:prayer_tracker/core/history/graph_painter.dart';
 import 'package:prayer_tracker/core/history/grid_painter.dart';
+import 'package:prayer_tracker/core/ui/day_cell.dart';
 import 'package:prayer_tracker/core/ui/theme.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_module.dart';
 
@@ -203,16 +204,22 @@ void main() {
     final i = idx('2026-11-30');
     expect(labels(t)[i], '$day: All owed');
     expect(grid(t).colors[i], colors(t).dayNone);
+    expect(
+      grid(t).marks[i],
+      DayMark.ring,
+    ); // critique fix 2: a shape cue besides colour
     await fill(repo, 'fajr', 1);
     await reopenHistory(t);
     expect(labels(t)[i], '$day: Some owed');
     expect(grid(t).colors[i], colors(t).daySome);
+    expect(grid(t).marks[i], DayMark.half);
     for (final p in obligatory.skip(1)) {
       await fill(repo, p, 1);
     }
     await reopenHistory(t);
     expect(labels(t)[i], '$day: Made up');
     expect(grid(t).colors[i], colors(t).dayMadeup);
+    expect(grid(t).marks[i], DayMark.dot);
   });
 
   // US-016 AC-1/AC-3/AC-4, FR-012.3 (OQ-1: prayer tabs), FR-012.1 AC-1: one toggle switches grid and graph.
@@ -285,12 +292,15 @@ void main() {
       await byPrayer(t);
       final c = colors(t);
       expect(grid(t).colors[d30], c.dayOntime);
+      expect(grid(t).marks[d30], DayMark.fill);
       expect(grid(t).colors[d29], female ? c.dayMenstrual : c.dayEmpty);
       await tap(t, find.text('Dhuhr'));
       expect(grid(t).colors[d30], c.dayMadeup);
+      expect(grid(t).marks[d30], DayMark.dot);
       expect(labels(t)[d30], 'Monday, 30 November 2026, Dhuhr: Made up');
       await tap(t, find.text('Asr'));
       expect(grid(t).colors[d30], c.dayNone);
+      expect(grid(t).marks[d30], DayMark.ring);
       await tap(t, find.text('Maghrib'));
       expect(grid(t).colors[d30], c.dayEmpty); // no box
       expect(grid(t).colors[idx('2026-12-03')], c.dayEmpty); // future

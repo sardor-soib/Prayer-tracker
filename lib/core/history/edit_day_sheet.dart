@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../app_scope.dart';
 import '../box.dart';
 import '../module_ui.dart';
+import '../ui/day_cell.dart';
 import '../ui/l10n_dates.dart';
 import '../ui/theme.dart';
 
@@ -73,11 +74,11 @@ class _EditDayState extends State<_EditDay> {
       BoxState.menstrual when s.female => l.stateMenstrual,
       _ => l.stateNoRecord,
     };
-    Color? color(BoxState? st) => switch (st) {
-      BoxState.ada => ac.dayOntime,
-      BoxState.qada => ac.dayMadeup,
-      BoxState.owed => ac.dayNone,
-      BoxState.menstrual when s.female => ac.dayMenstrual,
+    (Color, DayMark)? cell(BoxState? st) => switch (st) {
+      BoxState.ada => (ac.dayOntime, DayMark.fill),
+      BoxState.qada => (ac.dayMadeup, DayMark.dot),
+      BoxState.owed => (ac.dayNone, DayMark.ring),
+      BoxState.menstrual when s.female => (ac.dayMenstrual, DayMark.fill),
       _ => null,
     };
     final choices = {
@@ -118,15 +119,17 @@ class _EditDayState extends State<_EditDay> {
                               Expanded(child: Text(widget.m.itemName(context, i), style: tt.bodyLarge)),
                               Text(text(states[i]), style: tt.bodyMedium!.copyWith(color: cs.onSurfaceVariant)),
                               const SizedBox(width: 12),
-                              Container(
-                                width: 16,
-                                height: 16,
-                                decoration: BoxDecoration(
-                                  color: color(states[i]),
-                                  border: Border.all(width: 1.5, color: color(states[i]) ?? cs.outline),
-                                  borderRadius: BorderRadius.circular(3),
+                              switch (cell(states[i])) {
+                                (final c, final mark) => DayCell(c, mark, size: 16),
+                                null => Container(
+                                  width: 16,
+                                  height: 16,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(width: 1.5, color: cs.outline),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
                                 ),
-                              ),
+                              },
                             ],
                           ),
                         ),

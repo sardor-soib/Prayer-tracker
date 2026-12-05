@@ -58,8 +58,16 @@ void main() {
     final (_, repo) = await pumpApp(
       t,
       clock: () => now,
-      times: DayTimes('2026-12-02', at(6, 1), at(7, 30), at(12, 10), at(14, 48), at(16, 55), at(18, 30),
-          DateTime(2026, 12, 3, 3, 10)),
+      times: DayTimes(
+        '2026-12-02',
+        at(6, 1),
+        at(7, 30),
+        at(12, 10),
+        at(14, 48),
+        at(16, 55),
+        at(18, 30),
+        DateTime(2026, 12, 3, 3, 10),
+      ),
     );
     now = at(6, 1, 10);
     await t.pump(const Duration(seconds: 30));
@@ -97,6 +105,28 @@ void main() {
     },
   );
 
+  // US-006, design critique: a qada tap says what it did and offers Undo (same as the long-press).
+  testWidgets('T3 qada tap shows a snackbar; Undo restores the owed box', (
+    t,
+  ) async {
+    final (_, repo) = await pumpApp(
+      t,
+      prefs: {'lastChecked.prayer': '2026-11-30'},
+      seed: (m, r) async {
+        for (final d in ['2026-11-28', '2026-11-29']) {
+          await r.set('prayer', 'fajr', d, BoxState.owed);
+        }
+      },
+    );
+    await tap(t, key('qada-fajr'));
+    expect(find.text('Fajr made up · 1 left'), findsOneWidget);
+    expect(await repo.get('prayer', 'fajr', '2026-11-29'), BoxState.qada);
+    await tap(t, find.text('Undo'));
+    expect(textOf(t, 'qada-count-fajr'), '2');
+    expect(await repo.get('prayer', 'fajr', '2026-11-29'), BoxState.owed);
+    expect(await repo.db.query('qada_log'), isEmpty);
+  });
+
   // US-006 AC-3: a qada tap with nothing owed changes nothing.
   testWidgets('T3 qada tap with 0 owed changes nothing', (t) async {
     final (_, repo) = await pumpApp(t);
@@ -105,6 +135,10 @@ void main() {
     await tap(t, key('qada-dhuhr'));
     expect(textOf(t, 'qada-count-dhuhr'), '0');
     expect(await repo.db.query('qada_log'), isEmpty);
+    expect(
+      find.byType(SnackBar),
+      findsNothing,
+    ); // nothing filled, nothing to undo
     // Long-press with no fill to undo: still nothing.
     await t.longPress(key('qada-dhuhr'));
     await t.pumpAndSettle();

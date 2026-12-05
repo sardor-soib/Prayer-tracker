@@ -250,7 +250,15 @@ void main() {
     expect(light.extension<AppColors>(), isNotNull);
     expect(dark.extension<AppColors>(), isNotNull);
     expect(dark.extension<AppColors>()!.skyFajr, const Color(0xFF8C9BDB));
-    expect(light.extension<AppColors>()!.dayOntime, const Color(0xFF2979FF));
+    // Design critique fix 2: history colours re-toned to the app palette, same in both themes.
+    for (final t in [light, dark]) {
+      final c = t.extension<AppColors>()!;
+      expect(c.dayOntime, const Color(0xFF0F7A63));
+      expect(c.dayMadeup, const Color(0xFF5ED3B5));
+      expect(c.daySome, const Color(0xFFD9A23A));
+      expect(c.dayNone, const Color(0xFFC2557A));
+      expect(c.dayMenstrual, const Color(0xFF8A95A0));
+    }
     expect(light.textTheme.bodyLarge!.fontFamily, 'Rubik');
     expect(dark.textTheme.bodyLarge!.fontFamily, 'Rubik');
     for (final f in [

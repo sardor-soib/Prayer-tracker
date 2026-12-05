@@ -133,11 +133,11 @@ class AppColors extends ThemeExtension<AppColors> {
     skyMaghrib: Color(0xFFB9506E),
     skyNight: Color(0xFF2F3A6B),
     skyIdle: Color(0xFFCBD6D1),
-    dayOntime: Color(0xFF2979FF),
-    dayMadeup: Color(0xFF00E676),
-    daySome: Color(0xFFFFEA00),
-    dayNone: Color(0xFFFF1744),
-    dayMenstrual: Color(0xFF5F6B7A),
+    dayOntime: Color(0xFF0F7A63),
+    dayMadeup: Color(0xFF5ED3B5),
+    daySome: Color(0xFFD9A23A),
+    dayNone: Color(0xFFC2557A),
+    dayMenstrual: Color(0xFF8A95A0),
     dayEmpty: Color(0xFFDAE3DF),
   );
 
@@ -148,11 +148,11 @@ class AppColors extends ThemeExtension<AppColors> {
     skyMaghrib: Color(0xFFD9738F),
     skyNight: Color(0xFF9AA6F0),
     skyIdle: Color(0xFF33433D),
-    dayOntime: Color(0xFF2979FF),
-    dayMadeup: Color(0xFF00E676),
-    daySome: Color(0xFFFFEA00),
-    dayNone: Color(0xFFFF1744),
-    dayMenstrual: Color(0xFF5F6B7A),
+    dayOntime: Color(0xFF0F7A63),
+    dayMadeup: Color(0xFF5ED3B5),
+    daySome: Color(0xFFD9A23A),
+    dayNone: Color(0xFFC2557A),
+    dayMenstrual: Color(0xFF8A95A0),
     dayEmpty: Color(0xFF27332E),
   );
 

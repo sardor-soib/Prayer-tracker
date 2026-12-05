@@ -6,6 +6,7 @@ import '../box.dart';
 import '../csv_actions.dart';
 import '../dates.dart';
 import '../module_ui.dart';
+import '../ui/day_cell.dart';
 import '../ui/l10n_dates.dart';
 import '../ui/theme.dart';
 import 'day_color.dart';
@@ -115,30 +116,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final item = items.contains(_item) ? _item! : items.first;
     final closedThrough = d.h.closedThrough;
 
-    final dates = <String>[], colors = <Color>[], labels = <String?>[], tappable = <bool>[];
+    final dates = <String>[], colors = <Color>[], marks = <DayMark>[], labels = <String?>[], tappable = <bool>[];
     var today = -1;
     for (var i = 0, x = d.from; i < _days; i++, x = addDays(x, 1)) {
       final closed = closedThrough != null && x.compareTo(closedThrough) <= 0;
       final flagged = s.female && d.h.menstrual.contains(x);
       final Color color;
+      final DayMark mark;
       final String text;
       if (_byPrayer) {
-        (color, text) = switch (d.states['$x/$item']) {
-          BoxState.ada => (ac.dayOntime, l.stateOnTime),
-          BoxState.qada => (ac.dayMadeup, l.stateMadeUp),
-          BoxState.owed => (ac.dayNone, l.stateOwed),
-          BoxState.menstrual when s.female => (ac.dayMenstrual, l.stateMenstrual),
-          _ => (ac.dayEmpty, l.stateNoRecord),
+        (color, mark, text) = switch (d.states['$x/$item']) {
+          BoxState.ada => (ac.dayOntime, DayMark.fill, l.stateOnTime),
+          BoxState.qada => (ac.dayMadeup, DayMark.dot, l.stateMadeUp),
+          BoxState.owed => (ac.dayNone, DayMark.ring, l.stateOwed),
+          BoxState.menstrual when s.female => (ac.dayMenstrual, DayMark.fill, l.stateMenstrual),
+          _ => (ac.dayEmpty, DayMark.fill, l.stateNoRecord),
         };
       } else {
         final day = dayColor([for (final o in obligatory) ?d.states['$x/$o']], menstrual: flagged, closed: closed);
-        (color, text) = switch (day) {
-          DayColor.blue => (ac.dayOntime, l.legendAllOnTime),
-          DayColor.green => (ac.dayMadeup, l.stateMadeUp),
-          DayColor.yellow => (ac.daySome, l.legendSomeOwed),
-          DayColor.red => (ac.dayNone, l.legendAllOwed),
-          DayColor.grey => (ac.dayMenstrual, l.stateMenstrual),
-          DayColor.empty => (ac.dayEmpty, l.stateNoRecord),
+        (color, mark, text) = switch (day) {
+          DayColor.blue => (ac.dayOntime, DayMark.fill, l.legendAllOnTime),
+          DayColor.green => (ac.dayMadeup, DayMark.dot, l.stateMadeUp),
+          DayColor.yellow => (ac.daySome, DayMark.half, l.legendSomeOwed),
+          DayColor.red => (ac.dayNone, DayMark.ring, l.legendAllOwed),
+          DayColor.grey => (ac.dayMenstrual, DayMark.fill, l.stateMenstrual),
+          DayColor.empty => (ac.dayEmpty, DayMark.fill, l.stateNoRecord),
         };
       }
       final cmp = x.compareTo(d.today);
@@ -146,6 +148,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       final state = cmp == 0 ? l.stateToday : text;
       dates.add(x);
       colors.add(color);
+      marks.add(mark);
       labels.add(
         cmp > 0
             ? null
@@ -167,25 +170,25 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
     ];
 
-    Widget swatch(Color c, String t) => Row(
+    Widget swatch(Color c, String t, [DayMark mark = DayMark.fill]) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2)),
-        ),
+        DayCell(c, mark),
         const SizedBox(width: 6),
         Text(t, style: tt.bodySmall),
       ],
     );
     final legend = _byPrayer
-        ? [swatch(ac.dayOntime, l.stateOnTime), swatch(ac.dayMadeup, l.stateMadeUp), swatch(ac.dayNone, l.stateOwed)]
+        ? [
+            swatch(ac.dayOntime, l.stateOnTime),
+            swatch(ac.dayMadeup, l.stateMadeUp, DayMark.dot),
+            swatch(ac.dayNone, l.stateOwed, DayMark.ring),
+          ]
         : [
             swatch(ac.dayOntime, l.legendAllOnTime),
-            swatch(ac.dayMadeup, l.stateMadeUp),
-            swatch(ac.daySome, l.legendSomeOwed),
-            swatch(ac.dayNone, l.legendAllOwed),
+            swatch(ac.dayMadeup, l.stateMadeUp, DayMark.dot),
+            swatch(ac.daySome, l.legendSomeOwed, DayMark.half),
+            swatch(ac.dayNone, l.legendAllOwed, DayMark.ring),
           ];
     if (s.female) legend.add(swatch(ac.dayMenstrual, l.stateMenstrual));
 
@@ -347,6 +350,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           size: gridSize,
                           painter: GridPainter(
                             colors: colors,
+                            marks: marks,
+                            ac: ac,
                             labels: labels,
                             tappable: tappable,
                             today: today,
