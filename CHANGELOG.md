@@ -3,6 +3,18 @@
 All notable changes to Prayer Tracker. Versions follow `version:` in `pubspec.yaml`; the release pipeline
 publishes the section whose heading matches the tag (`v1.0.0` → `## [1.0.0]`).
 
+## [1.0.1] - 2026-12-05
+
+### Fixed
+- **Qada widget**: with Custom starting counts, a prayer you never made up no longer shows as made up, and
+  tapping it no longer adds a prayer you never owed.
+- **Widgets**: if the app hasn't been opened for two days, the widgets now show the app icon (tap to open
+  the app) instead of an old day whose taps were ignored.
+- Opening the app after a long break is faster; so is redoing the starting qada with large numbers.
+
+### Changed
+- Removed an unused library, so the app is slightly smaller.
+
 ## [1.0.0] - 2026-12-05
 
 First public release (Android).
