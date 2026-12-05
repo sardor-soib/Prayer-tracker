@@ -243,12 +243,15 @@ class _LocationEditorState extends State<LocationEditor> {
 
   Future<void> _locate() async {
     setState(() => _busy = true);
-    final lang = _lang, fix = await widget.ui.locator.locate();
-    if (fix != null) {
+    final lang = _lang, typed = widget.city.text, fix = await widget.ui.locator.locate();
+    if (!mounted) return; // Next pressed meanwhile: the step is gone (review W-1)
+    // Review W-1: a city typed while detecting wins over the late fix.
+    if (fix != null && widget.city.text == typed) {
       final named = await widget.ui.locator.name(fix.lat, fix.lng, lang);
-      if (named != null) {
+      if (!mounted) return;
+      if (widget.city.text == typed && named != null) {
         await _use(named);
-      } else {
+      } else if (widget.city.text == typed) {
         await widget.ui.module.settings.setLocation(lat: fix.lat, lng: fix.lng);
         widget.ui.timesChanged();
         _searched = '';

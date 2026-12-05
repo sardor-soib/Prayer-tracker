@@ -6,6 +6,7 @@ import 'package:prayer_tracker/core/box_repo.dart';
 import 'package:prayer_tracker/core/settings.dart';
 import 'package:prayer_tracker/modules.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_module.dart';
+import 'package:prayer_tracker/modules/prayer/locator.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_settings.dart';
 import 'package:prayer_tracker/modules/prayer/prayer_ui.dart';
 import 'package:prayer_tracker/modules/prayer/times.dart';
@@ -436,6 +437,14 @@ void main() {
     expect(m.settings.lat, 41.3); // Next keeps the coordinates
   });
 
+  testWidgets('L1 boundary: a late fix does not overwrite a city typed meanwhile', (t) async {
+    // The user types while detection runs (simulated inside locate, before the fix returns).
+    final loc = _TypingLocator(() => field(t, 'City').controller!.text = 'Bukhara', tashkent);
+    final (m, _) = await pumpApp(t, prefs: _setupOff, locator: loc);
+    expect(m.settings.lat, isNull);
+    expect(field(t, 'City').controller!.text, 'Bukhara');
+  });
+
   testWidgets('L1 boundary: no auto-detect when a location is saved', (t) async {
     final loc = FakeLocator((lat: 1.0, lng: 2.0));
     await pumpApp(t, prefs: {..._setupOff, 'city': 'Samarkand', 'country': 'Uzbekistan'}, locator: loc);
@@ -459,4 +468,14 @@ void main() {
     await tapNext(t);
     expect(m.settings.lat, 41.3);
   });
+}
+
+class _TypingLocator extends FakeLocator {
+  _TypingLocator(this.typing, Place place) : super((lat: 41.3, lng: 69.24), place);
+  final void Function() typing;
+  @override
+  Future<({double lat, double lng})?> locate() async {
+    typing();
+    return fix;
+  }
 }

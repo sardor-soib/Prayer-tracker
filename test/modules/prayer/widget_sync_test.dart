@@ -808,6 +808,19 @@ void main() {
       expect(await m.repo.get('prayer', 'fajr', '2026-11-30'), BoxState.owed);
     });
 
+    // Review W-2, ADR-018: a flagged day never turns owed; the toggle skips it and works on the newest unflagged box.
+    test('T5 toggle skips menstrual-flagged days', () async {
+      final m = await module({});
+      await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.owed);
+      await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.qada);
+      await m.repo.setMenstrual('2026-11-30', true);
+      final h = FakeWidgetHost();
+      await handleTap(fill('fajr'), m, h, at14);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-30'), BoxState.qada);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-29'), BoxState.qada);
+      expect(madeIds(last(h)), ['fajr']);
+    });
+
     // FR-005, US-006, D7: Today's long-press undo (undoLastFill) reverses a widget fill.
     test('T5 undoLastFill reverses a widget fill', () async {
       final m = await module({});
