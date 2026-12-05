@@ -377,6 +377,22 @@ void main() {
       await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.owed); // older owed: newest wins
       expect(madeIds(await data(m)), ['fajr']);
     });
+
+    // Audit 1: Custom starting counts (Fajr 0, Dhuhr 2) generate Fajr boxes as qada the user never made up.
+    test('generated qada never made up by the user is not missed', () async {
+      final m = await module({});
+      await m.repo.replaceGenerated('prayer', [
+        for (final d in ['2026-11-29', '2026-11-30']) ...[
+          Box('prayer', 'fajr', d, BoxState.qada, generated: true),
+          Box('prayer', 'dhuhr', d, BoxState.owed, generated: true),
+        ],
+      ]);
+      expect(madeIds(await data(m)), isEmpty);
+      expect(await m.repo.toggleLatestMissed('prayer', 'fajr'), isFalse);
+      expect(await m.repo.owedCounts('prayer', ['fajr']), {'fajr': 0});
+      expect(await m.repo.toggleLatestMissed('prayer', 'dhuhr'), isTrue); // a generated owed box made up counts
+      expect(madeIds(await data(m)), ['dhuhr']);
+    });
   });
 
   group('W7 wire format', () {

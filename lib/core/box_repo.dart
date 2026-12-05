@@ -48,13 +48,16 @@ class BoxRepo {
       });
 
   // ADR-018: a flagged day never holds owed, so the toggle ignores flagged dates.
-  static const _notFlagged = 'date NOT IN (SELECT date FROM day WHERE menstrual=1)';
+  // A generated qada box with no qada_log row was never made up by the user (Custom starting counts): not missed.
+  static const _missed = "(state='owed' OR (state='qada' AND (generated=0 OR EXISTS (SELECT 1 FROM qada_log l "
+      'WHERE l.module=box.module AND l.item=box.item AND l.box_date=box.date)))) '
+      'AND date NOT IN (SELECT date FROM day WHERE menstrual=1)';
 
   /// Widget qada toggle: the newest owed-or-qada box of [item] flips owed <-> qada; older boxes are untouched.
   Future<bool> toggleLatestMissed(String module, String item) => db.transaction((tx) async {
         final r = await tx.query('box',
             columns: ['date', 'state'],
-            where: "module=? AND item=? AND state IN ('owed','qada') AND $_notFlagged",
+            where: 'module=? AND item=? AND $_missed',
             whereArgs: [module, item],
             orderBy: 'date DESC',
             limit: 1);
@@ -76,7 +79,7 @@ class BoxRepo {
         for (final i in items)
           i: (await db.query('box',
                   columns: ['state'],
-                  where: "module=? AND item=? AND state IN ('owed','qada') AND $_notFlagged",
+                  where: 'module=? AND item=? AND $_missed',
                   whereArgs: [module, i],
                   orderBy: 'date DESC',
                   limit: 1))
