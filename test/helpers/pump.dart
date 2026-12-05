@@ -186,16 +186,28 @@ class FakeWidgetHost extends WidgetHost {
   }
 }
 
-/// Returns [fix] (null = no location) and counts calls (PLAN-008 D6).
+/// Returns [fix] (null = no location), names it [place] and suggests [places]; records calls (PLAN-008 D6).
 class FakeLocator extends Locator {
-  FakeLocator([this.fix]);
+  FakeLocator([this.fix, this.place, this.places = const []]);
   ({double lat, double lng})? fix;
+  Place? place;
+  List<Place> places;
   int calls = 0;
+  final queries = <String>[];
 
   @override
   Future<({double lat, double lng})?> locate() async {
     calls++;
     return fix;
+  }
+
+  @override
+  Future<Place?> name(double lat, double lng, String lang) async => place;
+
+  @override
+  Future<List<Place>> search(String query, String lang) async {
+    queries.add(query);
+    return places;
   }
 }
 

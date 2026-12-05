@@ -343,9 +343,9 @@ void main() {
         'Не удалось определить местоположение. Введите город и страну.',
       ],
       'locationPrivacy': [
-        'To get prayer times, only your city or approximate location (about 1 km) is sent to api.aladhan.com. Nothing else leaves your phone.',
-        'Namoz vaqtlarini olish uçun api.aladhan.com ga faqat şahringiz yoki taxminiy joylaşuvingiz (taxminan 1 km) yuboriladi. Boşqa hech narsa telefoningizdan çiqmaydi.',
-        'Чтобы получить время намаза, на api.aladhan.com отправляется только город или примерное местоположение (около 1 км). Больше ничего не покидает телефон.',
+        'To get prayer times, only your city or approximate location (about 1 km) is sent to api.aladhan.com. City suggestions send what you type to open-meteo.com, and your phone\'s own place lookup names a GPS fix. Nothing else leaves your phone.',
+        'Namoz vaqtlarini olish uçun api.aladhan.com ga faqat şahringiz yoki taxminiy joylaşuvingiz (taxminan 1 km) yuboriladi. Şahar takliflari uçun yozganingiz open-meteo.com ga yuboriladi, GPS joyini esa telefonning öz xizmati nomlaydi. Boşqa hech narsa telefoningizdan çiqmaydi.',
+        'Чтобы получить время намаза, на api.aladhan.com отправляется только город или примерное местоположение (около 1 км). Для подсказок городов введённый текст отправляется на open-meteo.com, а название места по GPS определяет сам телефон. Больше ничего не покидает телефон.',
       ],
       'method': ['Calculation method', 'Hisoblaş usuli', 'Метод расчёта'],
       'schoolStandard': [

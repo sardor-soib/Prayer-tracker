@@ -215,7 +215,7 @@
   "locationFailed": "Couldn't get your location. Type your city and country instead.",
   "locationCity": "City",
   "locationCountry": "Country",
-  "locationPrivacy": "To get prayer times, only your city or approximate location (about 1 km) is sent to api.aladhan.com. Nothing else leaves your phone.",
+  "locationPrivacy": "To get prayer times, only your city or approximate location (about 1 km) is sent to api.aladhan.com. City suggestions send what you type to open-meteo.com, and your phone's own place lookup names a GPS fix. Nothing else leaves your phone.",
   "notSet": "Not set",
   "method": "Calculation method",
   "method0": "Shia Ithna-Ashari, Leva Institute, Qum",

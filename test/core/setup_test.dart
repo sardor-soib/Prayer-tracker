@@ -153,7 +153,7 @@ void main() {
     expect(
       find.text(
         'To get prayer times, only your city or approximate location '
-        '(about 1 km) is sent to api.aladhan.com. Nothing else leaves your phone.',
+        '(about 1 km) is sent to api.aladhan.com. City suggestions send what you type to open-meteo.com, and your phone\'s own place lookup names a GPS fix. Nothing else leaves your phone.',
       ),
       findsOneWidget,
     );
@@ -417,5 +417,46 @@ void main() {
     expect(field(t, 'Country').controller!.text, 'Uzbekistan');
     await tapNext(t);
     expect(methodDropdown(t).value, 3);
+  });
+
+  // Owner (location fix): setup detects once on open when nothing is saved, and names the fix.
+  const tashkent = (city: 'Tashkent', country: 'Uzbekistan', lat: 41.3, lng: 69.24);
+
+  testWidgets('L1 setup auto-detects on open and shows the city name', (t) async {
+    final loc = FakeLocator((lat: 41.3, lng: 69.24), tashkent);
+    final (m, _) = await pumpApp(t, prefs: _setupOff, locator: loc);
+    expect(loc.calls, 1);
+    expect(m.settings.lat, 41.3);
+    expect(m.settings.city, 'Tashkent');
+    expect(textOf(t, 'location-value'), 'Tashkent, Uzbekistan');
+    expect(field(t, 'City').controller!.text, 'Tashkent');
+    expect(field(t, 'Country').controller!.text, 'Uzbekistan');
+    expect(loc.queries, isEmpty); // text set by the app never searches
+    await tapNext(t);
+    expect(m.settings.lat, 41.3); // Next keeps the coordinates
+  });
+
+  testWidgets('L1 boundary: no auto-detect when a location is saved', (t) async {
+    final loc = FakeLocator((lat: 1.0, lng: 2.0));
+    await pumpApp(t, prefs: {..._setupOff, 'city': 'Samarkand', 'country': 'Uzbekistan'}, locator: loc);
+    expect(loc.calls, 0);
+  });
+
+  testWidgets('L2 typing a city suggests places; picking one saves its coordinates', (t) async {
+    final loc = FakeLocator(null, null, [tashkent]);
+    final (m, _) = await pumpApp(t, prefs: {..._setupOff, 'city': 'X', 'country': 'Y'}, locator: loc);
+    await t.enterText(find.byKey(const ValueKey('location-city')), 'Tash');
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pumpAndSettle();
+    expect(loc.queries, ['Tash']);
+    expect(find.text('Tashkent'), findsWidgets);
+    await tap(t, key('place-0'));
+    expect(m.settings.lat, 41.3);
+    expect(m.settings.lng, 69.24);
+    expect(m.settings.city, 'Tashkent');
+    expect(key('place-0'), findsNothing);
+    expect(field(t, 'Country').controller!.text, 'Uzbekistan');
+    await tapNext(t);
+    expect(m.settings.lat, 41.3);
   });
 }

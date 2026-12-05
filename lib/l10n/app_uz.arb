@@ -108,7 +108,7 @@
   "locationFailed": "Joylaşuvni aniqlab bölmadi. Şahar va mamlakatni yozing.",
   "locationCity": "Şahar",
   "locationCountry": "Mamlakat",
-  "locationPrivacy": "Namoz vaqtlarini olish uçun api.aladhan.com ga faqat şahringiz yoki taxminiy joylaşuvingiz (taxminan 1 km) yuboriladi. Boşqa hech narsa telefoningizdan çiqmaydi.",
+  "locationPrivacy": "Namoz vaqtlarini olish uçun api.aladhan.com ga faqat şahringiz yoki taxminiy joylaşuvingiz (taxminan 1 km) yuboriladi. Şahar takliflari uçun yozganingiz open-meteo.com ga yuboriladi, GPS joyini esa telefonning öz xizmati nomlaydi. Boşqa hech narsa telefoningizdan çiqmaydi.",
   "notSet": "Tanlanmagan",
   "method": "Hisoblaş usuli",
   "method0": "Şia isnaaşariya, Leva instituti, Qum",

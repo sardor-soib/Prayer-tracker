@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/module_ui.dart';
 import '../../core/settings.dart';
 import '../../l10n/app_localizations.dart';
+import 'locator.dart';
 import 'prayer_ui.dart';
 import 'starting_qada_form.dart';
 
@@ -90,10 +93,10 @@ bool genderChosen(Settings s) => s.p.containsKey('female');
 /// "41.31, 69.28", "City, Country" or Not set (D7).
 String locationText(AppLocalizations l, Settings s) {
   final lat = s.lat, lng = s.lng, city = s.city, country = s.country;
-  return lat != null && lng != null
-      ? '${lat.toStringAsFixed(2)}, ${lng.toStringAsFixed(2)}'
-      : city != null && country != null
+  return city != null && country != null
       ? '$city, $country'
+      : lat != null && lng != null
+      ? '${lat.toStringAsFixed(2)}, ${lng.toStringAsFixed(2)}'
       : l.notSet;
 }
 
@@ -164,16 +167,25 @@ class _LocationStepState extends State<_LocationStep> {
       await saveTypedLocation(widget.ui, _city.text, _country.text);
       widget.next();
     },
-    children: [LocationEditor(ui: widget.ui, city: _city, country: _country)],
+    children: [LocationEditor(ui: widget.ui, city: _city, country: _country, autoLocate: true)],
   );
 }
 
 /// Location editor (D7): GPS button, City/Country fields, the current value and the privacy disclosure.
 /// The owner of [city]/[country] saves them (Next in setup, Save in Settings) via [saveTypedLocation].
 class LocationEditor extends StatefulWidget {
-  const LocationEditor({super.key, required this.ui, required this.city, required this.country});
+  const LocationEditor({
+    super.key,
+    required this.ui,
+    required this.city,
+    required this.country,
+    this.autoLocate = false,
+  });
   final PrayerModuleUi ui;
   final TextEditingController city, country;
+
+  /// Setup: detect once on open when no location is saved yet (owner choice).
+  final bool autoLocate;
 
   @override
   State<LocationEditor> createState() => _LocationEditorState();
@@ -181,15 +193,68 @@ class LocationEditor extends StatefulWidget {
 
 class _LocationEditorState extends State<LocationEditor> {
   bool _busy = false, _failed = false;
+  List<Place> _places = const [];
+  Timer? _debounce;
+  String _searched = '';
+
+  @override
+  void initState() {
+    super.initState();
+    widget.city.addListener(_onCity);
+    final s = widget.ui.module.settings;
+    if (widget.autoLocate && s.lat == null && s.city == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _locate();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    widget.city.removeListener(_onCity);
+    super.dispose();
+  }
+
+  String get _lang => Localizations.localeOf(context).languageCode;
+
+  /// Typing in City: suggest places after a short pause; text we set ourselves never searches.
+  void _onCity() {
+    final q = widget.city.text.trim();
+    if (q == _searched) return;
+    _searched = q;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () async {
+      final found = await widget.ui.locator.search(q, _lang);
+      if (mounted && widget.city.text.trim() == q) setState(() => _places = found);
+    });
+  }
+
+  /// Saves a place with its coordinates (they win for times, FR-009.1 AC-3) and its name for display;
+  /// the fields show the name so Next/Save see no typed change.
+  Future<void> _use(Place p) async {
+    await widget.ui.module.settings.setLocation(lat: p.lat, lng: p.lng, city: p.city, country: p.country);
+    widget.ui.timesChanged();
+    _searched = p.city;
+    widget.city.text = p.city;
+    widget.country.text = p.country;
+    if (mounted) setState(() => _places = const []);
+  }
 
   Future<void> _locate() async {
     setState(() => _busy = true);
-    final fix = await widget.ui.locator.locate();
+    final lang = _lang, fix = await widget.ui.locator.locate();
     if (fix != null) {
-      await widget.ui.module.settings.setLocation(lat: fix.lat, lng: fix.lng); // coordinates win (FR-009.1 AC-3)
-      widget.ui.timesChanged();
-      widget.city.clear(); // else Next would save the old typed city over the fix
-      widget.country.clear();
+      final named = await widget.ui.locator.name(fix.lat, fix.lng, lang);
+      if (named != null) {
+        await _use(named);
+      } else {
+        await widget.ui.module.settings.setLocation(lat: fix.lat, lng: fix.lng);
+        widget.ui.timesChanged();
+        _searched = '';
+        widget.city.clear(); // else Next would save the old typed city over the fix
+        widget.country.clear();
+      }
     }
     if (mounted) {
       setState(() {
@@ -243,6 +308,15 @@ class _LocationEditorState extends State<LocationEditor> {
         ],
         const SizedBox(height: 16),
         field('city', widget.city, l.locationCity),
+        for (final (i, p) in _places.indexed)
+          ListTile(
+            key: ValueKey('place-$i'),
+            dense: true,
+            leading: const Icon(Icons.place_outlined),
+            title: Text(p.city),
+            subtitle: Text(p.country),
+            onTap: () => _use(p),
+          ),
         field('country', widget.country, l.locationCountry),
         Text(
           l.locationPrivacy,
