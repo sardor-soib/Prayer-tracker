@@ -438,6 +438,7 @@ class ExtraPrayersSwitches extends StatelessWidget {
           SwitchListTile(
             key: ValueKey('$keyPrefix-witr'),
             title: Text(l.witr),
+            subtitle: Text(l.witrNote),
             value: s.witr,
             onChanged: (v) async {
               await s.setWitr(v);
@@ -447,6 +448,7 @@ class ExtraPrayersSwitches extends StatelessWidget {
           SwitchListTile(
             key: ValueKey('$keyPrefix-qiyam'),
             title: Text(l.qiyam),
+            subtitle: Text(l.qiyamNote),
             value: s.qiyam,
             onChanged: (v) async {
               await s.setQiyam(v);

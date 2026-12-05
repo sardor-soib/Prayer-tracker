@@ -49,6 +49,8 @@ class Settings extends ChangeNotifier {
   Future<void> setLocale(String? v) => _set('locale', v);
   bool get setupDone => p.getBool('setupDone') ?? false;
   Future<void> setSetupDone(bool v) => _set('setupDone', v);
+  bool get introSeen => p.getBool('introSeen') ?? false;
+  Future<void> setIntroSeen(bool v) => _set('introSeen', v);
   String? get firstDay => p.getString('firstDay');
   Future<void> setFirstDay(String v) => _set('firstDay', v);
   String? lastChecked(String module) => p.getString('lastChecked.$module');

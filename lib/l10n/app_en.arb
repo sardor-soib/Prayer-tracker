@@ -263,5 +263,18 @@
   "@widgetQadaTitle": {"description": "Home-screen widget title over the qada buttons."},
   "qadaFilled": "{name} made up · {count} left",
   "@qadaFilled": {"description": "Snackbar after a qada tap on Today.", "placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}},
-  "undo": "Undo"
+  "undo": "Undo",
+  "witrNote": "Wajib in the Hanafi school, prayed after Isha. Missed Witr becomes qada.",
+  "@witrNote": {"description": "Settings/setup subtitle under the Witr switch."},
+  "qiyamNote": "Optional night prayer (Tahajjud). Tracked, but never owed.",
+  "@qiyamNote": {"description": "Settings/setup subtitle under the Qiyam switch."},
+  "introTitle": "Welcome",
+  "introLead": "A simple tracker for your five daily prayers.",
+  "introAda": "Tick each prayer you pray on time on the Today screen. The current prayer is highlighted.",
+  "introQada": "Prayers left unticked become qada automatically at the next Fajr. Tap a qada button each time you make one up.",
+  "introHistory": "History shows every day as a colour, and how your on-time rate changes over time.",
+  "introWidgets": "Add the home-screen widgets to tick prayers without opening the app. Reminders tell you when each prayer starts.",
+  "introPrivacy": "Your history stays on your phone. Export it to CSV any time.",
+  "introStart": "Get started",
+  "howItWorks": "How it works"
 }

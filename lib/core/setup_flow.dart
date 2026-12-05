@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'app_scope.dart';
+import 'intro_screen.dart';
 
 /// First-run setup (PLAN-008 D4): every module's steps in registry order. Each step writes its values to
 /// Settings as they are chosen, so a kill mid-setup restarts at step 1 with the earlier answers kept.
@@ -20,6 +21,14 @@ class _SetupFlowState extends State<SetupFlow> {
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
+    if (!scope.settings.introSeen) {
+      return IntroScreen(
+        onDone: () async {
+          await scope.settings.setIntroSeen(true);
+          if (mounted) setState(() {});
+        },
+      );
+    }
     final steps = [for (final m in scope.modules) ...m.setupSteps(context)];
     final step = steps[_i];
     Future<void> next() async {

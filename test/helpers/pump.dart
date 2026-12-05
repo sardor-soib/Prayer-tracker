@@ -26,7 +26,7 @@ import 'db.dart';
 /// The same clock feeds StartWork, so History's "today" is deterministic (PLAN-005 D4).
 /// [files] replaces the share sheet / file picker seam (PLAN-006 D2).
 /// [notifications] replaces the plugin seam; default a fresh [FakeNotifications] (PLAN-007 D2).
-/// [prefs] are merged over `setupDone: true`; pass `{'setupDone': false}` for the setup flow (PLAN-008).
+/// [prefs] are merged over `setupDone: true, introSeen: true`; pass `{'setupDone': false}` for the setup flow (PLAN-008).
 /// [locator] defaults to a [FakeLocator] with no fix; [client] defaults to a MockClient answering 500.
 /// [clock] overrides [now] so a test can move time (PLAN-010 V4).
 /// [homeWidget] replaces the home_widget seam; default a fresh [FakeWidgetHost] (PLAN-009).
@@ -43,7 +43,7 @@ Future<(PrayerModule, BoxRepo)> pumpApp(
   WidgetHost? homeWidget,
   Future<void> Function(PrayerModule m, BoxRepo repo)? seed,
 }) async {
-  SharedPreferences.setMockInitialValues({'setupDone': true, ...prefs});
+  SharedPreferences.setMockInitialValues({'setupDone': true, 'introSeen': true, ...prefs});
   final db = await memDb(moduleMigrations);
   addTearDown(db.close);
   final settings = Settings(await SharedPreferences.getInstance());

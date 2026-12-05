@@ -154,5 +154,16 @@
   "about": "Ilova haqida va litsenziyalar",
   "widgetQadaTitle": "Qazo namozlari",
   "qadaFilled": "{name} qazo qilindi · {count} qoldi",
-  "undo": "Bekor qilish"
+  "undo": "Bekor qilish",
+  "witrNote": "Hanafiy mazhabida vojib, xuftondan keyin öqiladi. Qoldirilgan vitr qazo böladi.",
+  "qiyamNote": "Ixtiyoriy tungi namoz (tahajjud). Belgilanadi, lekin qazo bölmaydi.",
+  "introTitle": "Xuş kelibsiz",
+  "introLead": "Kunlik beş vaqt namozingiz uçun oddiy qayd daftari.",
+  "introAda": "Vaqtida öqigan har bir namozni «Bugun» ekranida belgilang. Joriy namoz ajratib körsatiladi.",
+  "introQada": "Belgilanmagan namozlar keyingi bomdodda avtomatik qazoga ötadi. Har bir qazoni öqiganingizda qazo tugmasini bosing.",
+  "introHistory": "«Tarix» har bir kunni rang bilan va vaqtida öqiş uluşingiz qanday özgarayotganini körsatadi.",
+  "introWidgets": "Ilovani oçmasdan belgilaş uçun ekranga vidjet qöşing. Eslatmalar har bir namoz vaqti kirganini bildiradi.",
+  "introPrivacy": "Tarixingiz telefoningizda qoladi. Uni istalgan payt CSV ga eksport qiliş mumkin.",
+  "introStart": "Boşlaş",
+  "howItWorks": "Qanday işlaydi"
 }

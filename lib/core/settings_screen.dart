@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import 'app_scope.dart';
 import 'csv_actions.dart';
+import 'intro_screen.dart';
 import 'setup_flow.dart';
 
 /// Settings tab (PLAN-008 D11): module sections, language, CSV export/import, About and licences.
@@ -55,6 +56,14 @@ class SettingsScreen extends StatelessWidget {
           leading: const Icon(Icons.upload),
           title: Text(l.importHistory),
           onTap: () => importHistory(context),
+        ),
+        ListTile(
+          key: const ValueKey('set-intro'),
+          leading: const Icon(Icons.help_outline),
+          title: Text(l.howItWorks),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (c) => IntroScreen(onDone: () => Navigator.of(c).pop())),
+          ),
         ),
         ListTile(
           key: const ValueKey('set-about'),

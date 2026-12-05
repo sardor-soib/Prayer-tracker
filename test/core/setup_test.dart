@@ -468,6 +468,40 @@ void main() {
     await tapNext(t);
     expect(m.settings.lat, 41.3);
   });
+
+  // Owner (release polish): a short intro shows once before setup; Get started opens step 1.
+  testWidgets('I1 intro shows once before setup', (t) async {
+    final (m, _) = await pumpApp(t, prefs: {..._setupOff, 'introSeen': false});
+    expect(key('intro-title'), findsOneWidget);
+    expect(find.text('Use my location'), findsNothing);
+    await tap(t, key('intro-start'));
+    expect(m.settings.introSeen, isTrue);
+    expect(find.text('Use my location'), findsOneWidget);
+  });
+
+  testWidgets('I2 Settings > How it works opens the intro and Get started closes it', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(800, 2400);
+    addTearDown(t.view.reset);
+    await pumpApp(t);
+    await tap(t, find.byIcon(Icons.settings));
+    await tap(t, key('set-intro'));
+    expect(key('intro-title'), findsOneWidget);
+    await tap(t, key('intro-start'));
+    expect(key('intro-title'), findsNothing);
+    expect(key('set-intro'), findsOneWidget);
+  });
+
+  // Owner: a short note under the extra prayers.
+  testWidgets('E1 Witr and Qiyam have explanatory notes', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(800, 2400);
+    addTearDown(t.view.reset);
+    await pumpApp(t);
+    await tap(t, find.byIcon(Icons.settings));
+    expect(find.text('Wajib in the Hanafi school, prayed after Isha. Missed Witr becomes qada.'), findsOneWidget);
+    expect(find.text('Optional night prayer (Tahajjud). Tracked, but never owed.'), findsOneWidget);
+  });
 }
 
 class _TypingLocator extends FakeLocator {

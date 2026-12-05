@@ -209,8 +209,6 @@ class _PrayerTodaySectionState extends State<PrayerTodaySection> {
         ),
         const SizedBox(height: 16),
       ],
-      Text(l.sectionAda, style: tt.titleSmall!.merge(muted)),
-      const SizedBox(height: 8),
       Card(
         clipBehavior: Clip.antiAlias,
         child: Column(children: _divided([for (final i in fardPrayers) ada(i, current: i == cur)])),
