@@ -109,12 +109,8 @@ void main() {
     'stateToday': ['Today', 'Bugun', 'Сегодня'],
     'historyEarlier': ['Earlier', 'Oldinroq', 'Раньше'],
     'historyLater': ['Later', 'Keyinroq', 'Позже'],
-    'graphTitle': ['Qada left', 'Qolgan qazo', 'Остаток каза'],
-    'graphMonthDelta': [
-      '{delta} this month',
-      'bu oy {delta}',
-      '{delta} за месяц',
-    ],
+    'graphTitle': ['On-time trend', 'Vaqtida öqiş', 'Намазы вовремя'],
+    'graphOverall': ['{pct}% overall', 'jami {pct}%', '{pct}% в целом'],
     'menstruationDay': ['Menstruation day', 'Hayz kuni', 'День менструации'],
     'menstruationDayHint': [
       'Owed prayers on this day turn grey. Prayed ones stay.',
@@ -260,8 +256,8 @@ void main() {
         }
       }
       expect(
-        all[loc]!['graphMonthDelta'] as String,
-        contains('{delta}'),
+        all[loc]!['graphOverall'] as String,
+        contains('{pct}'),
         reason: loc,
       );
     }
@@ -272,7 +268,7 @@ void main() {
     expect((ph('fullDate')['year'] as Map)['type'], 'String');
     expect((ph('fullDate')['day'] as Map)['type'], 'int');
     expect((ph('monthYear')['year'] as Map)['type'], 'String');
-    expect((ph('graphMonthDelta')['delta'] as Map)['type'], 'String');
+    expect((ph('graphOverall')['pct'] as Map)['type'], 'String');
     expect(
       (ph('importRecords')['count'] as Map)['type'],
       'int',

@@ -27,7 +27,7 @@ final graphF = find.byWidgetPredicate(
 );
 GridPainter grid(WidgetTester t) =>
     t.widget<CustomPaint>(gridF).painter as GridPainter;
-List<int> series(WidgetTester t) =>
+List<int?> series(WidgetTester t) =>
     (t.widget<CustomPaint>(graphF).painter as GraphPainter).series;
 List<String?> labels(WidgetTester t) => grid(t).labels;
 List<CustomPainterSemantics> semantics(WidgetTester t) {
@@ -237,8 +237,8 @@ void main() {
     final i = idx('2026-11-30');
     expect(find.byType(TabBar), findsNothing);
     expect(labels(t)[i], 'Monday, 30 November 2026: All owed');
-    expect(series(t).length, idx('2026-12-01') + 1);
-    expect(series(t).last, 3);
+    expect(series(t).length, idx('2026-12-01') ~/ 7 + 1); // weekly on-time share
+    expect(series(t).last, 0); // both tracked days all owed
 
     await byPrayer(t);
     expect(find.byType(Tab), findsNWidgets(7));
@@ -258,13 +258,13 @@ void main() {
       );
     }
     expect(labels(t)[i], 'Monday, 30 November 2026, Fajr: Owed');
-    expect(series(t).last, 1); // Fajr only
-    expect(series(t)[idx('2026-11-29')], 0);
+    expect(series(t).last, 0); // Fajr owed on 11-30
+    expect(series(t)[idx('2026-11-20') ~/ 7], isNull); // before history
 
     await tap(t, find.text('By days'));
     expect(find.byType(TabBar), findsNothing);
     expect(labels(t)[i], 'Monday, 30 November 2026: All owed');
-    expect(series(t).last, 3);
+    expect(series(t).last, 0);
   });
 
   testWidgets('T12 Witr and Qiyam off -> 5 tabs', (t) async {
@@ -307,74 +307,55 @@ void main() {
     });
   }
 
-  // FR-013.1 AC-1, US-018 AC-1, D3: owed curve drops on the fill day; caption shows this month's change.
-  testWidgets('T14 By days graph and "−2 this month"', (t) async {
-    await pumpHistory(
-      t,
-      seed: (m, r) async {
-        for (final d in ['2026-11-27', '2026-11-28']) {
-          await r.set('prayer', 'fajr', d, BoxState.owed);
-        }
-        await r.set('prayer', 'dhuhr', '2026-11-29', BoxState.owed);
-        await r.set('prayer', 'asr', '2026-11-30', BoxState.owed);
-        await fill(r, 'fajr', 2);
-        await r.db.update('qada_log', {'at': '2026-12-01T09:00:00'});
-      },
-    );
-    expect(find.text('Qada left'), findsOneWidget);
-    expect(find.text('−2 this month'), findsOneWidget);
+  // Owner (trends = on-time only): weekly ada share; By days = all obligatory prayers, By prayer = that prayer.
+  Future<void> seedWeeks(PrayerModule m, BoxRepo r) async {
+    for (final o in obligatory) {
+      await r.set('prayer', o, '2026-11-27', BoxState.ada);
+    }
+    for (final (o, st) in [
+      ('fajr', BoxState.ada),
+      ('dhuhr', BoxState.ada),
+      ('asr', BoxState.owed),
+      ('maghrib', BoxState.qada),
+      ('isha', BoxState.ada),
+      ('witr', BoxState.owed),
+    ]) {
+      await r.set('prayer', o, '2026-11-30', st);
+    }
+  }
+
+  testWidgets('T14 By days: weekly on-time share and overall caption', (t) async {
+    await pumpHistory(t, seed: seedWeeks);
+    expect(find.text('On-time trend'), findsOneWidget);
+    expect(find.text('75% overall'), findsOneWidget); // 9 of 12
     final s = series(t);
-    expect(s.length, idx('2026-12-01') + 1);
-    expect(s[idx('2026-11-26')], 0);
-    expect(s[idx('2026-11-28')], 2);
-    expect(s[idx('2026-11-30')], 4);
-    expect(s.last, 2);
+    expect(s.length, idx('2026-12-01') ~/ 7 + 1);
+    expect(s[idx('2026-11-27') ~/ 7], 100);
+    expect(s[idx('2026-11-30') ~/ 7], 50);
+    expect(s[idx('2026-11-20') ~/ 7], isNull); // no history yet
     final h = t.ensureSemantics();
-    expect(find.bySemanticsLabel(RegExp('this month')), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('overall')), findsWidgets);
     h.dispose();
   });
 
-  testWidgets('T14 boundary: nothing owed -> "0 this month", flat series', (
-    t,
-  ) async {
+  testWidgets('T14 boundary: no history -> no points, "–% overall"', (t) async {
     await pumpHistory(t);
-    expect(find.text('0 this month'), findsOneWidget);
-    expect(series(t), everyElement(0));
+    expect(find.text('–% overall'), findsOneWidget);
+    expect(series(t), everyElement(isNull));
   });
 
-  testWidgets('T14 owed added this month -> "+1 this month"', (t) async {
-    await pumpHistory(
-      t,
-      seed: (m, r) => r.set('prayer', 'isha', '2026-12-01', BoxState.owed),
-    );
-    expect(find.text('+1 this month'), findsOneWidget);
-    expect(series(t).last, 1);
-  });
-
-  // FR-013.2 AC-1, US-018 AC-2: By prayer graph follows the selected prayer; Qiyam has no graph.
-  testWidgets('T15 Asr tab graph; Qiyam tab hides the graph', (t) async {
-    await pumpHistory(
-      t,
-      seed: (m, r) async {
-        await r.set('prayer', 'asr', '2026-11-28', BoxState.owed);
-        await r.set('prayer', 'asr', '2026-11-30', BoxState.owed);
-        await r.set('prayer', 'fajr', '2026-11-29', BoxState.owed);
-      },
-    );
+  testWidgets('T15 By prayer follows the selected prayer, Qiyam included', (t) async {
+    await pumpHistory(t, seed: seedWeeks);
     await byPrayer(t);
     await tap(t, find.text('Asr'));
-    expect(graphF, findsOneWidget);
-    final s = series(t);
-    expect(s[idx('2026-11-27')], 0);
-    expect(s[idx('2026-11-28')], 1);
-    expect(s[idx('2026-11-29')], 1); // fajr not counted
-    expect(s.last, 2);
+    expect(series(t)[idx('2026-11-27') ~/ 7], 100);
+    expect(series(t)[idx('2026-11-30') ~/ 7], 0);
+    expect(find.text('50% overall'), findsOneWidget);
     await tap(t, find.text('Qiyam'));
-    expect(graphF, findsNothing);
-    expect(find.text('Qada left'), findsNothing);
-    await tap(t, find.text('Fajr'));
     expect(graphF, findsOneWidget);
-    expect(series(t).last, 1);
+    expect(find.text('0% overall'), findsOneWidget); // tracked days without a Qiyam tick
+    await tap(t, find.text('Fajr'));
+    expect(find.text('100% overall'), findsOneWidget);
   });
 
   // US-015 AC-5, D5: the grid scrolls sideways from today; Earlier/Later page by 53 weeks.

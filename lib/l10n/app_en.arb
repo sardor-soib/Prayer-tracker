@@ -148,11 +148,11 @@
       }
     }
   },
-  "graphTitle": "Qada left",
-  "graphMonthDelta": "{delta} this month",
-  "@graphMonthDelta": {
+  "graphTitle": "On-time trend",
+  "graphOverall": "{pct}% overall",
+  "@graphOverall": {
     "placeholders": {
-      "delta": {
+      "pct": {
         "type": "String"
       }
     }

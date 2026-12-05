@@ -17,15 +17,14 @@ import 'grid_painter.dart';
 const _days = 371; // 53 weeks, Mon..Sun (D5)
 
 class _Data {
-  const _Data(this.today, this.from, this.to, this.h, this.deltas, this.states, this.withBoxes);
+  const _Data(this.today, this.from, this.to, this.h, this.states, this.withBoxes);
   final String today, from, to;
   final HistoryData h;
-  final Map<String, Map<String, int>> deltas;
   final Map<String, BoxState> states; // '<date>/<item>'
   final Set<String> withBoxes; // dates with at least one box
 }
 
-/// History tab: By days / By prayer grid, legend, qada progress graph; tap a closed day to edit it.
+/// History tab: By days / By prayer grid, legend, on-time trend; tap a closed day to edit it.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -65,13 +64,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
       final to = addDays(addDays(today, 7 - parseYmd(today).weekday), -_days * _page);
       final from = addDays(to, -(_days - 1));
       final h = await m.historyData(from, to);
-      final deltas = await scope.repo.owedDeltas(m.module.id);
       final states = <String, BoxState>{}, withBoxes = <String>{};
       for (final b in h.boxes) {
         states['${b.date}/${b.item}'] = b.state;
         withBoxes.add(b.date);
       }
-      final d = _Data(today, from, to, h, deltas, states, withBoxes);
+      final d = _Data(today, from, to, h, states, withBoxes);
       if (mounted) setState(() => (_d = d, _error = false));
     } catch (_) {
       if (mounted) setState(() => _error = true); // no message: may hold dates/SQL (NFR-004)
@@ -192,53 +190,44 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ];
     if (s.female) legend.add(swatch(ac.dayMenstrual, l.stateMenstrual));
 
-    final showGraph = !_byPrayer || qada.contains(item);
-    Widget? graph;
-    if (showGraph) {
-      final deltas = _byPrayer ? (d.deltas[item] ?? const <String, int>{}) : sumDeltas(d.deltas, qada);
-      final end = d.to.compareTo(d.today) < 0 ? d.to : d.today;
-      final month = owedSeries(deltas, addDays('${d.today.substring(0, 8)}01', -1), d.today);
-      final delta = month.last - month.first;
-      final caption = l.graphMonthDelta(
-        delta < 0
-            ? '−${-delta}'
-            : delta > 0
-            ? '+$delta'
-            : '0',
-      );
-      graph = Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Expanded(child: Text(l.graphTitle, style: tt.titleMedium)),
-                  Text(caption, style: tt.bodyMedium!.merge(muted).copyWith(fontFeatures: kTabular)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Semantics(
-                label: caption,
-                child: SizedBox(
-                  height: 96,
-                  child: CustomPaint(
-                    painter: GraphPainter(
-                      series: owedSeries(deltas, d.from, end),
-                      line: cs.primary,
-                      base: cs.outlineVariant,
-                    ),
-                  ),
+    // Owner: the trend is the on-time (ada) share per week; By days = all obligatory prayers, By prayer = that one.
+    final end = d.to.compareTo(d.today) < 0 ? d.to : d.today;
+    bool counted(String x) =>
+        closedThrough != null &&
+        x.compareTo(closedThrough) <= 0 &&
+        d.withBoxes.contains(x) &&
+        !(s.female && d.h.menstrual.contains(x));
+    final trendItems = _byPrayer ? [item] : obligatory;
+    final series = onTimeSeries(d.states, trendItems, d.from, end, counted);
+    final caption = l.graphOverall('${onTimeShare(d.states, trendItems, d.from, end, counted) ?? '–'}');
+    final Widget graph = Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(child: Text(l.graphTitle, style: tt.titleMedium)),
+                Text(caption, style: tt.bodyMedium!.merge(muted).copyWith(fontFeatures: kTabular)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Semantics(
+              label: caption,
+              child: SizedBox(
+                height: 96,
+                child: CustomPaint(
+                  painter: GraphPainter(series: series, line: cs.primary, base: cs.outlineVariant),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      );
-    }
+      ),
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -372,7 +361,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ],
           ),
         ),
-        if (graph != null) ...[const SizedBox(height: 16), graph],
+        const SizedBox(height: 16),
+        graph,
       ],
     );
   }

@@ -60,51 +60,24 @@ void main() {
     expect(closedDay([o, m, m, m, m, m]), DayColor.red);
   });
 
-  // FR-013.1 AC-1, D3: the series is a prefix sum that counts deltas before [from].
-  test('T7 owedSeries prefix sum', () {
-    expect(
-      owedSeries(
-        {'2026-11-01': 3, '2026-12-02': -2},
-        '2026-12-01',
-        '2026-12-03',
-      ),
-      [3, 1, 1],
-    );
-    // Boundary: a delta on [from] itself counts that day; one-day window.
-    expect(owedSeries({'2026-12-01': 2}, '2026-12-01', '2026-12-01'), [2]);
-    // Boundary: deltas after [to] are ignored; no deltas -> zeros.
-    expect(owedSeries({'2026-12-05': 4}, '2026-12-01', '2026-12-03'), [
-      0,
-      0,
-      0,
-    ]);
-    expect(owedSeries({}, '2026-11-29', '2026-12-02'), [0, 0, 0, 0]);
-    // Month boundary is walked day by day (30 Nov -> 1 Dec).
-    expect(
-      owedSeries(
-        {'2026-11-30': 1, '2026-12-01': 1},
-        '2026-11-29',
-        '2026-12-01',
-      ),
-      [0, 1, 2],
-    );
-  });
-
-  // FR-013.1 AC-1 (By days total), FR-013.2 (only enabled items count).
-  test('T7 sumDeltas sums only the given items', () {
-    final perItem = {
-      'fajr': {'2026-11-30': 1, '2026-12-01': -1},
-      'dhuhr': {'2026-11-30': 2},
-      'witr': {'2026-11-30': 5},
+  // Owner (trend = on-time share): ada counts as on time; owed, qada and no box do not; menstrual is skipped.
+  test('T7 onTimeShare and weekly onTimeSeries', () {
+    final st = {
+      '2026-11-30/fajr': BoxState.ada,
+      '2026-11-30/asr': BoxState.qada,
+      '2026-12-01/fajr': BoxState.ada,
+      '2026-12-01/asr': BoxState.menstrual,
+      '2026-12-07/fajr': BoxState.owed,
     };
-    expect(sumDeltas(perItem, ['fajr', 'dhuhr']), {
-      '2026-11-30': 3,
-      '2026-12-01': -1,
-    });
-    expect(sumDeltas(perItem, ['witr']), {'2026-11-30': 5});
-    // Items without deltas and an empty item list contribute nothing.
-    expect(sumDeltas(perItem, ['isha']).values.every((v) => v == 0), isTrue);
-    expect(sumDeltas(perItem, const []).values.every((v) => v == 0), isTrue);
-    expect(sumDeltas(const {}, ['fajr']).values.every((v) => v == 0), isTrue);
+    bool all(String _) => true;
+    // 11-30: 1 of 2; 12-01: 1 of 1 (menstrual skipped) -> 2 of 3.
+    expect(onTimeShare(st, ['fajr', 'asr'], '2026-11-30', '2026-12-01', all), 67);
+    expect(onTimeShare(st, ['fajr'], '2026-11-30', '2026-12-01', all), 100);
+    // A day the filter rejects is not counted; no counted day -> null.
+    expect(onTimeShare(st, ['fajr', 'asr'], '2026-11-30', '2026-12-01', (d) => d != '2026-11-30'), 100);
+    expect(onTimeShare(st, ['fajr'], '2026-11-30', '2026-12-01', (_) => false), isNull);
+    // Weeks from 11-30 (Mon): week 1 fajr 2/7 days ticked (missing boxes are not on time), week 2 cut at 12-07.
+    expect(onTimeSeries(st, ['fajr'], '2026-11-30', '2026-12-07', all), [29, 0]);
+    expect(onTimeSeries(st, ['fajr'], '2026-11-30', '2026-12-07', (d) => d.compareTo('2026-12-01') <= 0), [100, null]);
   });
 }

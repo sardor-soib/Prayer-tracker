@@ -18,23 +18,25 @@ DayColor dayColor(List<BoxState> obligatory, {required bool menstrual, required 
   return DayColor.yellow;
 }
 
-/// Owed total at the end of each day from..to (inclusive), prefix sum over [deltas] (date -> delta),
-/// including all deltas before [from].
-List<int> owedSeries(Map<String, int> deltas, String from, String to) {
-  var n = 0;
-  for (final e in deltas.entries) {
-    if (e.key.compareTo(from) < 0) n += e.value;
-  }
-  return [for (var d = from; d.compareTo(to) <= 0; d = addDays(d, 1)) n += deltas[d] ?? 0];
-}
-
-/// Sums per-item deltas of [items] into one date -> delta map (By days graph).
-Map<String, int> sumDeltas(Map<String, Map<String, int>> perItem, Iterable<String> items) {
-  final out = <String, int>{};
-  for (final i in items) {
-    for (final e in (perItem[i] ?? const <String, int>{}).entries) {
-      out.update(e.key, (v) => v + e.value, ifAbsent: () => e.value);
+/// On-time share (0-100) of [items] over [from]..[to], or null with no data. Counts each (day, item) on days
+/// where [days] holds (closed, tracked, not flagged): ada = on time; another state or no box = not on time;
+/// menstrual boxes are skipped.
+int? onTimeShare(Map<String, BoxState> states, Iterable<String> items, String from, String to, bool Function(String) days) {
+  var n = 0, ok = 0;
+  for (var d = from; d.compareTo(to) <= 0; d = addDays(d, 1)) {
+    if (!days(d)) continue;
+    for (final it in items) {
+      final st = states['$d/$it'];
+      if (st == BoxState.menstrual) continue;
+      n++;
+      if (st == BoxState.ada) ok++;
     }
   }
-  return out;
+  return n == 0 ? null : (100 * ok / n).round();
 }
+
+/// [onTimeShare] per 7-day bucket from [from] (the last bucket may be shorter).
+List<int?> onTimeSeries(Map<String, BoxState> states, Iterable<String> items, String from, String to, bool Function(String) days) => [
+  for (var w = from; w.compareTo(to) <= 0; w = addDays(w, 7))
+    onTimeShare(states, items, w, addDays(w, 6).compareTo(to) < 0 ? addDays(w, 6) : to, days),
+];
