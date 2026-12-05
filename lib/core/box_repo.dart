@@ -193,21 +193,16 @@ class BoxRepo {
             "UPDATE box SET state='menstrual' WHERE module=? AND generated=1 AND state='owed' "
             'AND date IN (SELECT date FROM day WHERE menstrual=1)${only('item')}',
             args);
+        const newest = "SELECT date FROM box WHERE module=? AND item=? AND generated=1 AND state='owed' "
+            'ORDER BY date DESC LIMIT ?';
         for (final r in made) {
-          final item = r['item'] as String;
-          final owed = await tx.query('box',
-              columns: ['date'],
-              where: "module=? AND item=? AND generated=1 AND state='owed'",
-              whereArgs: [module, item],
-              orderBy: 'date DESC',
-              limit: r['c'] as int);
-          // Newest first, as fillLatestOwed would have logged them, so undoLastFill keeps working.
-          for (final o in owed) {
-            await tx.update('box', {'state': BoxState.qada.name},
-                where: 'module=? AND item=? AND date=?', whereArgs: [module, item, o['date']]);
-            await tx.insert('qada_log',
-                {'module': module, 'item': item, 'box_date': o['date'], 'at': DateTime.now().toIso8601String()});
-          }
+          final args = [module, r['item'], module, r['item'], r['c']];
+          // Logged newest first, as fillLatestOwed would have, so undoLastFill keeps working.
+          await tx.rawInsert(
+              'INSERT INTO qada_log(module, item, box_date, at) SELECT ?, ?, date, ? FROM ($newest)',
+              [module, r['item'], DateTime.now().toIso8601String(), ...args.skip(2)]);
+          await tx.rawUpdate(
+              "UPDATE box SET state='qada' WHERE module=? AND item=? AND date IN ($newest)", args);
         }
       });
 
