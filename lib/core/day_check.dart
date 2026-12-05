@@ -11,10 +11,16 @@ Future<void> runDayCheck(DateTime now, List<TrackerModule> mods, BoxRepo repo, S
     // A module never checked starts today, so one added later does not owe the days before it existed.
     if (s.lastChecked(m.id) == null) await s.setLastChecked(m.id, addDays(today, -1));
     var d = addDays(s.lastChecked(m.id)!, 1);
-    while (d.compareTo(today) < 0) {
-      await m.closeDay(d, repo, s);
-      await s.setLastChecked(m.id, d);
-      d = addDays(d, 1);
+    String? closed;
+    // The marker is saved once (each save rebuilds the app), also when a close throws; closeDay is idempotent.
+    try {
+      while (d.compareTo(today) < 0) {
+        await m.closeDay(d, repo, s);
+        closed = d;
+        d = addDays(d, 1);
+      }
+    } finally {
+      if (closed != null) await s.setLastChecked(m.id, closed);
     }
   }
 }

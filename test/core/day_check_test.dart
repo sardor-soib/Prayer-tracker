@@ -51,6 +51,17 @@ void main() {
     expect(await totalOwed(), 30);
   });
 
+  // Audit 5: settings listeners rebuild the whole app, so a long gap saves the marker once.
+  test('a 30-day gap notifies settings listeners once', () async {
+    await s.setFirstDay('2026-10-01');
+    await s.setLastChecked('prayer', '2026-10-31');
+    var n = 0;
+    s.addListener(() => n++);
+    await runDayCheck(DateTime(2026, 12, 1, 10), [m], repo, s);
+    expect(s.lastChecked('prayer'), '2026-11-30');
+    expect(n, 1);
+  });
+
   test('first run sets firstDay and closes nothing', () async {
     await runDayCheck(DateTime(2026, 12, 1, 10), [m], repo, s);
     expect(s.firstDay, '2026-12-01');
