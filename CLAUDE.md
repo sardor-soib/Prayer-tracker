@@ -48,7 +48,7 @@ Owner rule: while working, run only the tests for what changed; run the full sui
 Flow: UI -> `PrayerModule`/`BoxRepo` -> sqflite. Day rollover happens only through `runDayCheck`.
 
 ## Invariants
-- Qada is NEVER stored. It is the count of `owed` boxes. `fillLatestOwed` turns the newest owed box into `qada` and logs it in `qada_log`, and `undoLastFill` reverses that. The widget qada button uses `toggleLatestMissed` instead: it flips only the newest owed-or-qada box (owed <-> qada), never older days; the widget shows it green once made up (`latestMissedMade`).
+- Qada is NEVER stored. It is the count of `owed` boxes. `fillLatestOwed` turns the newest owed box into `qada` and logs it in `qada_log`, and `undoLastFill` reverses that. The widget qada button uses `toggleLatestMissed` instead: it flips only the newest owed-or-qada box (owed <-> qada; a generated qada box without a `qada_log` row does not count), never older days; the widget shows it green once made up (`latestMissedMade`).
 - Qiyam is never owed. It is not in `qadaItems`.
 - One box per (module, item, date). Dates are `yyyy-MM-dd` local strings.
 - Import replaces all history (`replaceAll`).
@@ -56,7 +56,7 @@ Flow: UI -> `PrayerModule`/`BoxRepo` -> sqflite. Day rollover happens only throu
 - No state-management or chart packages. Use `ChangeNotifier` + `ListenableBuilder`, and `CustomPainter` for charts.
 
 ## Key dependencies
-sqflite (history DB), shared_preferences (settings), http (Aladhan API), geolocator + geocoding (location, fix naming), flutter_local_notifications + timezone (reminders; flutter_timezone is declared but unused), home_widget (Android widget), share_plus + file_picker (CSV export/import), intl + flutter_localizations (l10n). Dev: sqflite_common_ffi, flutter_lints.
+sqflite (history DB), shared_preferences (settings), http (Aladhan API), geolocator + geocoding (location, fix naming), flutter_local_notifications + timezone (reminders), home_widget (Android widget), share_plus + file_picker (CSV export/import), intl + flutter_localizations (l10n). Dev: sqflite_common_ffi, flutter_lints.
 
 ## Testing
 TDD. Tests use an in-memory sqflite DB via `test/helpers/db.dart` (`useFfi`, `memDb`). For `Settings`, call `SharedPreferences.setMockInitialValues`.
