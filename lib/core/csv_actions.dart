@@ -100,7 +100,13 @@ Future<bool?> _confirm(BuildContext c, int count) {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [Text(l.importConfirmBody), const SizedBox(height: 12), Text(l.importRecords(count))],
+        children: [
+          Text(l.importConfirmBody),
+          const SizedBox(height: 12),
+          Text(l.importRecords(count)),
+          const SizedBox(height: 12),
+          Text(l.importGapNote), // W-6: the gap after the file's last date stays unrecorded
+        ],
       ),
       actions: [
         TextButton(

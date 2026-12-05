@@ -247,6 +247,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Records in the file: 3'), findsOneWidget);
+    expect(find.text("Days after the file's last date stay unrecorded."), findsOneWidget); // PLAN-010 V13, W-6
     expect(
       find.descendant(
         of: key('import-replace'),

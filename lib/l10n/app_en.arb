@@ -172,6 +172,10 @@
       }
     }
   },
+  "importGapNote": "Days after the file's last date stay unrecorded.",
+  "@importGapNote": {
+    "description": "Import confirm dialog: days after the file's last date get no boxes (PLAN-010 W-6)."
+  },
   "importReplace": "Replace history",
   "importDone": "History imported",
   "importInvalid": "This file can't be imported. Nothing was changed.",

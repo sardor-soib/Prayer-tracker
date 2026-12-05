@@ -79,6 +79,7 @@
   "importConfirmTitle": "Tarix almaştirilsinmi?",
   "importConfirmBody": "Bu joriy tarixingizni almaştiradi. Buni qaytarib bölmaydi.",
   "importRecords": "Fayldagi yozuvlar: {count}",
+  "importGapNote": "Fayldagi oxirgi sanadan keyingi kunlar yozilmagan holda qoladi.",
   "importReplace": "Tarixni almaştirish",
   "importDone": "Tarix import qilindi",
   "importInvalid": "Bu faylni import qilib bölmaydi. Hech narsa özgarmadi.",
