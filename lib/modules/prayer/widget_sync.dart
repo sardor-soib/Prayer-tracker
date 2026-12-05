@@ -96,10 +96,7 @@ Future<void> _applyTap(
           await m.repo.get(m.id, item, day) != BoxState.ada,
         );
       } else if (uri.host == 'fill' && m.qadaItems(s).contains(item)) {
-        await m.repo.fillLatestOwed(
-          m.id,
-          item,
-        ); // Today's path: logs qada_log so undoLastFill reverts it
+        await m.repo.toggleLatestMissed(m.id, item); // owner: a toggle on the newest missed box only
       }
     }
   } catch (e) {
@@ -110,8 +107,8 @@ Future<void> _applyTap(
   await syncWidget(m, h, now);
 }
 
-/// The widget JSON (PLAN-009 D1, owner OQ-4, widget redesign): names, times, ada ticks and an owed flag per qada
-/// slot, no counts (NFR-004).
+/// The widget JSON (PLAN-009 D1, owner OQ-4, widget redesign): names, times, ada ticks and a made-up flag per qada
+/// slot (its newest missed box), no counts (NFR-004).
 Future<String> widgetData(
   PrayerModule m,
   AppLocalizations l,
@@ -130,7 +127,7 @@ Future<String> widgetData(
     for (final i in items)
       if (qadaSet.contains(i)) i,
   ];
-  final owed = await m.repo.owedCounts(m.id, qada);
+  final made = await m.repo.latestMissedMade(m.id, qada);
 
   Map<String, Object?> block(String d, DayTimes? t, Set<String> done) => {
     'day': d,
@@ -156,7 +153,7 @@ Future<String> widgetData(
     'next': block(next, nextTimes, const {}),
     'qada': [
       for (final i in qada)
-        {'id': i, 'name': prayerName(l, i), 'owed': (owed[i] ?? 0) > 0},
+        {'id': i, 'name': prayerName(l, i), 'made': made[i] ?? false},
     ],
     'qadaTitle': l.widgetQadaTitle,
   });

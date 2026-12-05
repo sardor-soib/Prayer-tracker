@@ -219,7 +219,7 @@ private fun bindQada(v: RemoteViews, ctx: Context, root: JSONObject, day: String
     val o = qada.getJSONObject(i)
     v.setViewVisibility(QADA[i], View.VISIBLE)
     v.setTextViewText(QADA_NAME[i], o.getString("name"))
-    paint(v, ctx, QADA[i], intArrayOf(QADA_NAME[i]), o.getBoolean("owed")) // green while owed (owner choice)
+    paint(v, ctx, QADA[i], intArrayOf(QADA_NAME[i]), o.getBoolean("made")) // green once the newest missed one is made up (owner choice)
     v.setContentDescription(QADA[i], o.getString("name"))
     v.setOnClickPendingIntent(QADA[i], tap(ctx, "fill", o.getString("id"), day))
   }

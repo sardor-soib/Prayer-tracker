@@ -78,10 +78,10 @@ List<Map<String, dynamic>> list(Object? v) =>
     (v as List).cast<Map<String, dynamic>>();
 List<String> ids(Object? v) => [for (final i in list(v)) i['id'] as String];
 
-/// Qada ids the widget shows as owed (green), in display order.
-List<String> owedIds(Object? j) => [
+/// Qada ids the widget shows green (newest missed one made up), in display order.
+List<String> madeIds(Object? j) => [
   for (final q in list((j as Map)['qada']))
-    if (q['owed'] == true) q['id'] as String,
+    if (q['made'] == true) q['id'] as String,
 ];
 Map<String, dynamic> byId(Object? v, String id) =>
     list(v).firstWhere((i) => i['id'] == id);
@@ -161,7 +161,7 @@ void main() {
       expect(byId(next['items'], 'asr')['at'], day2.asr.millisecondsSinceEpoch);
     });
 
-    // NFR-004 AC-7, owner OQ-4 + widget redesign: exact key sets; qada items are {id,name,owed} (no count, no total).
+    // NFR-004 AC-7, owner OQ-4 + widget redesign: exact key sets; qada items are {id,name,made} (no count, no total).
     test('privacy: exact key sets', () {
       expect(j.keys.toSet(), {
         'day',
@@ -178,15 +178,15 @@ void main() {
       expect((j['next'] as Map).keys.toSet(), {'day', 'date', 'items'});
       expect(list(j['qada']), isNotEmpty);
       for (final q in list(j['qada'])) {
-        expect(q.keys.toSet(), {'id', 'name', 'owed'});
-        expect(q['owed'], isA<bool>());
+        expect(q.keys.toSet(), {'id', 'name', 'made'});
+        expect(q['made'], isA<bool>());
       }
     });
 
     // NFR-004 AC-7, ADR-018: no menstruation, raw box state or owed dates in the JSON.
     test('privacy: no menstrual flag, states or owed dates', () {
       expect(raw, isNot(contains('menstrual')));
-      expect(raw, isNot(contains(':"owed"'))); // never a box state value; the qada 'owed' key is a bool
+      expect(raw, isNot(contains('owed'))); // never a box state value
       expect(raw, isNot(contains('2026-11-30')));
       expect(raw, isNot(contains('"ada"')));
     });
@@ -249,19 +249,19 @@ void main() {
 
   group('W4 locale', () {
     // FR-018: Russian names, owed flag and qada title.
-    test('ru: names, owed and title', () async {
+    test('ru: names, made flag and title', () async {
       final m = await module({});
       await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
       final j = await data(m, l: lookupAppLocalizations(const Locale('ru')));
       expect(byId(j['items'], 'fajr')['name'], 'Фаджр');
       expect(byId(j['qada'], 'fajr')['name'], 'Фаджр');
-      expect(owedIds(j), ['fajr']);
+      expect(madeIds(j), isEmpty);
       expect(j['qadaTitle'], 'Намазы каза');
       expect(j['date'], contains('декабря'));
     });
 
     // FR-018, D3: uz names, label, owed flag, title and the ARB (new-alphabet) date.
-    test('uz: names, label, owed, title and date', () async {
+    test('uz: names, label, made flag, title and date', () async {
       final m = await module({});
       await m.repo.set('prayer', 'asr', '2026-12-01', BoxState.ada);
       await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
@@ -269,7 +269,7 @@ void main() {
       final j = await data(m, l: l);
       expect(byId(j['items'], 'fajr')['name'], 'Bomdod');
       expect(byId(j['items'], 'asr')['label'], 'Asr: Vaqtida');
-      expect(owedIds(j), ['fajr']);
+      expect(madeIds(j), isEmpty);
       expect(j['qadaTitle'], 'Qazo namozlari');
       expect(j['date'], headerDate(l, parseYmd('2026-12-01')));
       expect(j['date'], contains('dekabr'));
@@ -346,11 +346,11 @@ void main() {
     }
 
     // FR-015.1, owner OQ-4: qada = fard + witr in items order, never qiyam; names only.
-    test('Witr on, Qiyam on: fard + witr, no qiyam, owed flags', () async {
+    test('Witr on, Qiyam on: fard + witr, no qiyam, all still owed so grey', () async {
       final j = await data(await seeded({'witr': true, 'qiyam': true}));
       expect(ids(j['qada']), [...fardPrayers, 'witr']);
       expect(byId(j['qada'], 'fajr')['name'], 'Fajr');
-      expect(owedIds(j), ['fajr', 'asr', 'witr']);
+      expect(madeIds(j), isEmpty);
       expect(j['qadaTitle'], 'Qada prayers');
     });
 
@@ -358,27 +358,24 @@ void main() {
     test('Witr off: no witr slot', () async {
       final j = await data(await seeded({'witr': false}));
       expect(ids(j['qada']), fardPrayers);
-      expect(owedIds(j), ['fajr', 'asr']);
+      expect(madeIds(j), isEmpty);
     });
 
-    // D1 boundary: nothing owed -> every slot grey, slots still listed.
-    test('nothing owed: no slot owed', () async {
+    // D1 boundary: nothing missed -> every slot grey, slots still listed.
+    test('nothing missed: every slot grey', () async {
       final j = await data(await module({}));
       expect(ids(j['qada']), [...fardPrayers, 'witr']);
-      expect(owedIds(j), isEmpty);
+      expect(madeIds(j), isEmpty);
     });
 
-    // FR-005, D1: a fill (owed -> qada) is not counted as owed; the slot turns grey at 0.
-    test('a fill clears the owed flag at 0', () async {
+    // Owner (widget toggle): green only while the NEWEST missed box is made up; older owed boxes don't matter.
+    test('green follows the newest missed box only', () async {
       final m = await seeded({});
-      await m.repo.fillLatestOwed('prayer', 'fajr');
-      expect(owedIds(await data(m)), [
-        'fajr',
-        'asr',
-        'witr',
-      ]); // one fajr still owed
-      await m.repo.fillLatestOwed('prayer', 'fajr');
-      expect(owedIds(await data(m)), ['asr', 'witr']);
+      await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.qada); // older made up: still grey
+      expect(madeIds(await data(m)), isEmpty);
+      await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.qada);
+      await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.owed); // older owed: newest wins
+      expect(madeIds(await data(m)), ['fajr']);
     });
   });
 
@@ -403,12 +400,12 @@ void main() {
 
     Map<String, dynamic> last(FakeWidgetHost h) =>
         jsonDecode(h.pushes.last) as Map<String, dynamic>;
-    // Items with owed > 0, in display order: what the widget must show green.
-    Future<List<String>> owed(PrayerModule m) async {
-      final c = await m.repo.owedCounts(m.id, m.qadaItems(m.settings));
+    // Items whose newest missed box is made up, in display order: what the widget must show green.
+    Future<List<String>> made(PrayerModule m) async {
+      final c = await m.repo.latestMissedMade(m.id, m.qadaItems(m.settings));
       return [
         for (final i in m.items(m.settings))
-          if ((c[i] ?? 0) > 0) i,
+          if (c[i] == true) i,
       ];
     }
 
@@ -432,7 +429,7 @@ void main() {
       expect(h.calls, contains('push'));
       expect(h.calls.indexOf('register'), lessThan(h.calls.indexOf('push')));
       expect(last(h)['day'], '2026-12-01');
-      expect(owedIds(last(h)), await owed(m));
+      expect(madeIds(last(h)), await made(m));
     });
 
     // PLAN-008 D2, D4: before setup the chain is a no-op, so nothing is registered or pushed.
@@ -466,8 +463,8 @@ void main() {
       expect(byId(last(h)['items'], 'asr')['done'], isFalse);
     });
 
-    // FR-015, FR-005, D5.2: qada fill/undo push fresh owed flags (no counts).
-    testWidgets('S2 Today qada fill and undo push the owed flag', (t) async {
+    // FR-015, FR-005, D5.2: qada fill/undo push fresh made flags (no counts).
+    testWidgets('S2 Today qada fill and undo push the made flag', (t) async {
       final h = FakeWidgetHost();
       final (m, repo) = await pumpApp(
         t,
@@ -476,26 +473,26 @@ void main() {
         homeWidget: h,
       );
       await runChain(t);
-      expect(owedIds(last(h)), contains('fajr'));
-      expect(owedIds(last(h)), await owed(m));
+      expect(madeIds(last(h)), isNot(contains('fajr')));
+      expect(madeIds(last(h)), await made(m));
       await tap(t, key('qada-fajr'));
       expect((await repo.owedCounts('prayer', ['fajr']))['fajr'], 0);
-      expect(owedIds(last(h)), isNot(contains('fajr')));
-      expect(owedIds(last(h)), await owed(m));
+      expect(madeIds(last(h)), contains('fajr'));
+      expect(madeIds(last(h)), await made(m));
       await t.longPress(key('qada-fajr'));
       await t.pumpAndSettle();
       expect((await repo.owedCounts('prayer', ['fajr']))['fajr'], 1);
-      expect(owedIds(last(h)), contains('fajr'));
+      expect(madeIds(last(h)), isNot(contains('fajr')));
     });
 
     // FR-015, D5.2 boundary: a qada tap with 0 owed writes nothing; every slot stays grey.
-    testWidgets('S2 qada tap with 0 owed: nothing owed', (t) async {
+    testWidgets('S2 qada tap with 0 owed: every slot grey', (t) async {
       final h = FakeWidgetHost();
       final (_, repo) = await pumpApp(t, homeWidget: h);
       await runChain(t);
-      expect(owedIds(last(h)), isEmpty);
+      expect(madeIds(last(h)), isEmpty);
       await tap(t, key('qada-dhuhr'));
-      expect(owedIds(last(h)), isEmpty);
+      expect(madeIds(last(h)), isEmpty);
       expect(await repo.db.query('qada_log'), isEmpty);
     });
 
@@ -549,8 +546,8 @@ void main() {
       expect(last(h)['qadaTitle'], 'Намазы каза');
     });
 
-    // FR-012.4, D5.4: closing the History edit sheet re-syncs; Fajr is no longer owed.
-    testWidgets('S5 History edit owed Fajr -> on time: Fajr not owed', (
+    // FR-012.4, D5.4: closing the History edit sheet re-syncs; Fajr made up turns green.
+    testWidgets('S5 History edit owed Fajr -> made up: Fajr green', (
       t,
     ) async {
       final h = FakeWidgetHost();
@@ -561,7 +558,7 @@ void main() {
         homeWidget: h,
       );
       await runChain(t);
-      expect(owedIds(last(h)), contains('fajr'));
+      expect(madeIds(last(h)), isNot(contains('fajr')));
       await tap(t, nav(Icons.grid_view));
       final grid = find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter is GridPainter,
@@ -577,14 +574,14 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(BottomSheet), findsOneWidget);
       await tap(t, key('edit-fajr'));
-      await tap(t, key('state-ada'));
-      expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.ada);
+      await tap(t, key('state-qada'));
+      expect(await repo.get('prayer', 'fajr', '2026-11-30'), BoxState.qada);
       final n = h.pushes.length;
       Navigator.of(t.element(find.byType(BottomSheet))).pop();
       await t.pumpAndSettle();
       expect(h.pushes.length, greaterThan(n));
-      expect(owedIds(last(h)), isNot(contains('fajr')));
-      expect(owedIds(last(h)), await owed(m));
+      expect(madeIds(last(h)), contains('fajr'));
+      expect(madeIds(last(h)), await made(m));
     });
   });
 
@@ -766,8 +763,8 @@ void main() {
       expect(h.calls, isEmpty);
     });
 
-    // FR-005, FR-015.1, D7: fill turns the newest owed box into qada and logs it; one still owed.
-    test('T5 fill: newest owed -> qada, qada_log row, still owed', () async {
+    // Owner (widget toggle): a tap makes the newest missed box qada (logged); older days are untouched.
+    test('T5 fill: newest owed -> qada, qada_log row, older owed untouched', () async {
       final m = await module({});
       await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.owed);
       await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
@@ -777,15 +774,38 @@ void main() {
       expect(await m.repo.get('prayer', 'fajr', '2026-11-29'), BoxState.owed);
       final log = await m.repo.db.query('qada_log');
       expect(log, hasLength(1));
-      expect(log.single['item'], 'fajr');
       expect(log.single['box_date'], '2026-11-30');
       expect(await owedFajr(m), 1);
       expect(h.pushes, hasLength(1));
-      expect(owedIds(last(h)), ['fajr']);
-      expect(
-        await m.repo.get('prayer', 'fajr', '2026-12-01'),
-        isNull,
-      ); // today untouched
+      expect(madeIds(last(h)), ['fajr']);
+      expect(await m.repo.get('prayer', 'fajr', '2026-12-01'), isNull); // today untouched
+    });
+
+    // Owner (widget toggle): the second tap reverts the same box to owed and drops its log; it never walks back.
+    test('T5 fill twice toggles back; a third tap fills the same box again', () async {
+      final m = await module({});
+      await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.owed);
+      await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
+      final h = FakeWidgetHost();
+      await handleTap(fill('fajr'), m, h, at14);
+      await handleTap(fill('fajr'), m, h, at14);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-30'), BoxState.owed);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-29'), BoxState.owed);
+      expect(await m.repo.db.query('qada_log'), isEmpty);
+      expect(await owedFajr(m), 2);
+      expect(madeIds(last(h)), isEmpty);
+      await handleTap(fill('fajr'), m, h, at14);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-30'), BoxState.qada);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-29'), BoxState.owed);
+      expect(h.pushes, hasLength(3));
+    });
+
+    // Owner (widget toggle): a box made up in the app (no log) is the newest missed one; a tap reverts it.
+    test('T5 tap on a box made up without a log reverts it to owed', () async {
+      final m = await module({});
+      await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.qada);
+      await handleTap(fill('fajr'), m, FakeWidgetHost(), at14);
+      expect(await m.repo.get('prayer', 'fajr', '2026-11-30'), BoxState.owed);
     });
 
     // FR-005, US-006, D7: Today's long-press undo (undoLastFill) reverses a widget fill.
@@ -800,33 +820,14 @@ void main() {
       expect(await owedFajr(m), 2);
     });
 
-    // FR-005, D7 boundary: two fills take the two newest, then a third with 0 owed writes nothing.
-    test(
-      'T5 fill until 0 owed, then a fill writes nothing but pushes',
-      () async {
-        final m = await module({});
-        await m.repo.set('prayer', 'fajr', '2026-11-29', BoxState.owed);
-        await m.repo.set('prayer', 'fajr', '2026-11-30', BoxState.owed);
-        final h = FakeWidgetHost();
-        await handleTap(fill('fajr'), m, h, at14);
-        await handleTap(fill('fajr'), m, h, at14);
-        expect(await owedFajr(m), 0);
-        expect(owedIds(last(h)), isEmpty);
-        final before = await snap(m);
-        await handleTap(fill('fajr'), m, h, at14);
-        expect(await snap(m), before);
-        expect(h.pushes, hasLength(3));
-      },
-    );
-
-    // FR-005, D7: fill with nothing owed at all writes nothing and still pushes.
-    test('T5 fill with 0 owed: no write, still pushes', () async {
+    // FR-005, D7: fill with nothing missed at all writes nothing and still pushes.
+    test('T5 fill with nothing missed: no write, still pushes', () async {
       final m = await module({});
       final h = FakeWidgetHost();
       await handleTap(fill('fajr'), m, h, at14);
       expect(await snap(m), [[], [], []]);
       expect(h.pushes, hasLength(1));
-      expect(owedIds(last(h)), isEmpty);
+      expect(madeIds(last(h)), isEmpty);
     });
 
     // FR-006.3, D7: witr can be filled while Witr is on.
@@ -846,7 +847,7 @@ void main() {
       await handleTap(fill('fajr', '2026-11-30'), m, h, at14);
       expect(await snap(m), before);
       expect(h.pushes, hasLength(1));
-      expect(owedIds(last(h)), ['fajr']);
+      expect(madeIds(last(h)), isEmpty);
     });
 
     // OQ-3 A, ADR-006: no runDayCheck in the tap; lastChecked and an unclosed past day stay as they were.
@@ -860,7 +861,7 @@ void main() {
       expect(await m.repo.range('prayer', '2026-11-30', '2026-11-30'), isEmpty);
       expect(await m.repo.get('prayer', 'fajr', '2026-11-28'), BoxState.qada);
       expect(await m.repo.get('prayer', 'asr', '2026-12-01'), BoxState.ada);
-      expect(owedIds(last(h)), isEmpty); // 11-30 not counted until app open
+      expect(madeIds(last(h)), ['fajr']); // 11-30 not closed until app open, so 11-28 is the newest missed
     });
 
     // D7, NFR-004: a failing host does not make handleTap throw, and the write still lands.

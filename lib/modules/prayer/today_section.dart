@@ -114,6 +114,7 @@ class _PrayerTodaySectionState extends State<PrayerTodaySection> {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
+        persist: false, // an action would otherwise keep it up forever (material_ui)
         content: Text(l.qadaFilled(prayerName(l, item), _d?.owed[item] ?? 0)),
         action: SnackBarAction(label: l.undo, onPressed: () => _write(m.repo.undoLastFill(m.id, item))),
       ));

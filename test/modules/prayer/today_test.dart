@@ -127,6 +127,16 @@ void main() {
     expect(await repo.db.query('qada_log'), isEmpty);
   });
 
+  // Review B-1: the snackbar goes away on its own (an action alone would keep it up).
+  testWidgets('T3 qada snackbar auto-dismisses', (t) async {
+    await pumpApp(t, seed: (m, r) => r.set('prayer', 'fajr', '2026-11-29', BoxState.owed));
+    await tap(t, key('qada-fajr'));
+    expect(find.byType(SnackBar), findsOneWidget);
+    await t.pump(const Duration(seconds: 10));
+    await t.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   // US-006 AC-3: a qada tap with nothing owed changes nothing.
   testWidgets('T3 qada tap with 0 owed changes nothing', (t) async {
     final (_, repo) = await pumpApp(t);

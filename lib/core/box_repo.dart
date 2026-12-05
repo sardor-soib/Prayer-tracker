@@ -47,6 +47,39 @@ class BoxRepo {
         return true;
       });
 
+  /// Widget qada toggle: the newest owed-or-qada box of [item] flips owed <-> qada; older boxes are untouched.
+  Future<bool> toggleLatestMissed(String module, String item) => db.transaction((tx) async {
+        final r = await tx.query('box',
+            columns: ['date', 'state'],
+            where: "module=? AND item=? AND state IN ('owed','qada')",
+            whereArgs: [module, item],
+            orderBy: 'date DESC',
+            limit: 1);
+        if (r.isEmpty) return false;
+        final date = r.first['date'] as String, made = r.first['state'] == BoxState.qada.name;
+        await tx.update('box', {'state': (made ? BoxState.owed : BoxState.qada).name},
+            where: 'module=? AND item=? AND date=?', whereArgs: [module, item, date]);
+        if (made) {
+          await tx.delete('qada_log', where: 'module=? AND item=? AND box_date=?', whereArgs: [module, item, date]);
+        } else {
+          await tx.insert('qada_log',
+              {'module': module, 'item': item, 'box_date': date, 'at': DateTime.now().toIso8601String()});
+        }
+        return true;
+      });
+
+  /// Per item: true when its newest owed-or-qada box is qada (made up); false when owed or none.
+  Future<Map<String, bool>> latestMissedMade(String module, Iterable<String> items) async => {
+        for (final i in items)
+          i: (await db.query('box',
+                  columns: ['state'],
+                  where: "module=? AND item=? AND state IN ('owed','qada')",
+                  whereArgs: [module, i],
+                  orderBy: 'date DESC',
+                  limit: 1))
+              .any((r) => r['state'] == BoxState.qada.name),
+      };
+
   /// Reverts the newest qada fill whose box is still qada (boxes edited since are skipped).
   Future<bool> undoLastFill(String module, String item) => db.transaction((tx) async {
         final logs = await tx.query('qada_log',

@@ -266,7 +266,7 @@ void main() {
       'abstract class SquaresWidget : HomeWidgetProvider()',
       'onAppWidgetOptionsChanged',
       '"qadaTitle"',
-      '"owed"',
+      '"made"',
       'R.drawable.wg_btn_on',
       'R.drawable.wg_btn_current',
       'R.drawable.wg_btn_off',

@@ -48,7 +48,7 @@ Owner rule: while working, run only the tests for what changed; run the full sui
 Flow: UI -> `PrayerModule`/`BoxRepo` -> sqflite. Day rollover happens only through `runDayCheck`.
 
 ## Invariants
-- Qada is NEVER stored. It is the count of `owed` boxes. `fillLatestOwed` turns the newest owed box into `qada` and logs it in `qada_log`, and `undoLastFill` reverses that.
+- Qada is NEVER stored. It is the count of `owed` boxes. `fillLatestOwed` turns the newest owed box into `qada` and logs it in `qada_log`, and `undoLastFill` reverses that. The widget qada button uses `toggleLatestMissed` instead: it flips only the newest owed-or-qada box (owed <-> qada), never older days; the widget shows it green once made up (`latestMissedMade`).
 - Qiyam is never owed. It is not in `qadaItems`.
 - One box per (module, item, date). Dates are `yyyy-MM-dd` local strings.
 - Import replaces all history (`replaceAll`).
