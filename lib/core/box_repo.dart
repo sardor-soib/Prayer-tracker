@@ -103,7 +103,7 @@ class BoxRepo {
       .toList();
 
   /// Per item and date: +n boxes that are or were owed (owed or qada, at the box date),
-  /// -n qada boxes at the day they were filled (latest qada_log.at, else the box date)..
+  /// -n qada boxes at the day they were filled (latest qada_log.at, else the box date).
   Future<Map<String, Map<String, int>>> owedDeltas(String module) async {
     final out = <String, Map<String, int>>{};
     void add(List<Map<String, Object?>> rows, int sign) {
