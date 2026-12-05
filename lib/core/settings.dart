@@ -33,6 +33,12 @@ class Settings extends ChangeNotifier {
   Future<void> setRemindersAsked(bool v) => _set('remindersAsked', v);
   int? get method => p.getInt('method');
   Future<void> setMethod(int? v) => _set('method', v);
+
+  /// Custom method (Aladhan 99) angles; MWL-like defaults.
+  double get fajrAngle => p.getDouble('fajrAngle') ?? 18;
+  Future<void> setFajrAngle(double v) => _set('fajrAngle', v);
+  double get ishaAngle => p.getDouble('ishaAngle') ?? 17;
+  Future<void> setIshaAngle(double v) => _set('ishaAngle', v);
   int get school => p.getInt('school') ?? 1;
   Future<void> setSchool(int v) => _set('school', v);
   double? get lat => p.getDouble('lat');

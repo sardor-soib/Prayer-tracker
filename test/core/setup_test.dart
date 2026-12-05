@@ -250,11 +250,10 @@ void main() {
     expect(ids, kAladhanMethods);
     expect(ids, [
       0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, //
-      13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+      13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 99,
     ]);
-    expect(ids, hasLength(23));
+    expect(ids, hasLength(24));
     expect(ids, isNot(contains(6)));
-    expect(ids, isNot(contains(99)));
     expect(nextEnabled(t), isTrue); // OQ-3 A: method may stay unset
 
     await tap(t, find.byType(DropdownButton<int>));

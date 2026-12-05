@@ -209,6 +209,29 @@ void main() {
     expect(await cacheCount(repo), 31);
   });
 
+  // Owner: Custom method (99) shows angle fields; a valid angle saves and refetches with methodSettings,
+  // an out-of-range value is ignored.
+  testWidgets('G2b custom method angles refetch with methodSettings', (t) async {
+    final reqs = <Uri>[];
+    final (m, _) = await pumpSettings(
+      t,
+      prefs: {..._located, 'method': 99},
+      client: recorder(reqs),
+      seed: cacheDecember,
+    );
+    await startOf(t).run();
+    await t.pumpAndSettle();
+    await tap(t, key('set-method'));
+    expect(key('angle-isha'), findsOneWidget);
+    await t.enterText(key('angle-fajr'), '99');
+    expect(m.settings.fajrAngle, 18);
+    await t.enterText(key('angle-fajr'), '15,5');
+    await closeSheet(t);
+    expect(m.settings.fajrAngle, 15.5);
+    expect(reqs.last.queryParameters['method'], '99');
+    expect(reqs.last.queryParameters['methodSettings'], '15.5,null,17.0');
+  });
+
   // OQ-5 B, FR-009.4, ADR-008: a failed forced refresh shows the snackbar and keeps the old cache.
   testWidgets('G3 failed refetch shows timesFailed and keeps the cache', (
     t,

@@ -17,11 +17,11 @@ void main() {
   final en = arb('en'), uz = arb('uz'), ru = arb('ru');
   final all = {'en': en, 'uz': uz, 'ru': ru};
 
-  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 103 keys (PLAN-005 +34, PLAN-006 +10, PLAN-007 +2, PLAN-008 step 1 +17, step 2 +44, step 3 +5 -1 comingSoon = 151; PLAN-010 importGapNote +1 = 152; widget redesign widgetQadaTitle +1 = 153; critique qadaFilled, undo +2 = 155; intro +9, witr/qiyam notes +2 = 166), every value a non-empty String.
+  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 103 keys (PLAN-005 +34, PLAN-006 +10, PLAN-007 +2, PLAN-008 step 1 +17, step 2 +44, step 3 +5 -1 comingSoon = 151; PLAN-010 importGapNote +1 = 152; widget redesign widgetQadaTitle +1 = 153; critique qadaFilled, undo +2 = 155; intro +9, witr/qiyam notes +2 = 166; custom method +3 = 169), every value a non-empty String.
   test('T15 same key set in en/uz/ru', () {
     expect(keysOf(uz), keysOf(en));
     expect(keysOf(ru), keysOf(en));
-    expect(keysOf(en).length, 166);
+    expect(keysOf(en).length, 169);
     for (final e in all.entries) {
       expect(e.value['@@locale'], e.key);
       for (final k in keysOf(e.value)) {
@@ -407,12 +407,12 @@ void main() {
     }
   });
 
-  // Owner OQ-4 B, NFR-007, FR-018.1, FR-009.2 AC-1: every Aladhan method (23 ids, no 6, no 99)
+  // Owner OQ-4 B, NFR-007, FR-018.1, FR-009.2 AC-1: every Aladhan method (23 ids, no 6) plus Custom 99
   // has a real name in en/uz/ru, and the ARBs hold exactly those method keys.
   test('L3 method names cover kAladhanMethods in every locale', () {
-    expect(kAladhanMethods, hasLength(23));
+    expect(kAladhanMethods, hasLength(24));
     expect(kAladhanMethods, isNot(contains(6)));
-    expect(kAladhanMethods, isNot(contains(99)));
+    expect(kAladhanMethods.last, 99);
     final want = {for (final id in kAladhanMethods) 'method$id'};
     final methodKey = RegExp(r'^method\d+$');
     for (final loc in ['en', 'uz', 'ru']) {
@@ -429,7 +429,7 @@ void main() {
         reason: loc,
       );
       // Failure path: an id outside the list falls back to the plain number.
-      expect(methodName(l, 99), '99');
+      expect(methodName(l, 98), '98');
       expect(methodName(l, 6), '6');
     }
     // A sample of the approved names (OQ-1).

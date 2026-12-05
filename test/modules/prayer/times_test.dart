@@ -124,11 +124,11 @@ void main() {
       expect(days[1].fajr, DateTime(2026, 12, 2, 6, 2));
     });
 
-    // FR-009.5 AC-1 / US-012 AC-4: Lastthird before Maghrib is the next morning; Qiyam starts at it.
-    test('T2 last third wraps to the next day and is the Qiyam time', () {
+    // FR-009.5 AC-1: Lastthird before Maghrib is the next morning. Owner: Qiyam = next Fajr - 1 h.
+    test('T2 last third wraps to the next day; Qiyam is one hour before the next Fajr', () {
       final d = TimesRepo.parseMonth(fixture).first;
       expect(d.lastThird, DateTime(2026, 12, 2, 2, 52));
-      expect(d.of('qiyam'), d.lastThird);
+      expect(d.of('qiyam'), DateTime(2026, 12, 2, 5, 1)); // fajr 06:01 + 1 day - 1 h
     });
 
     // PLAN-003 D4: Isha and Lastthird after midnight (high latitude summer) both wrap relative to Maghrib.
@@ -222,6 +222,13 @@ void main() {
       expect(u.path, '/v1/calendarByCity/2026/12');
       expect(u.queryParameters, {'city': 'São Paulo & Co', 'country': 'Brazil', 'method': '2', 'school': '0'});
       expect(u.queryParameters, hasLength(4));
+    });
+
+    // Owner: the custom method sends its Fajr/Isha angles; other methods never send methodSettings (T5).
+    test('T5b custom method sends methodSettings', () async {
+      await prefs({'lat': 41.2995, 'lng': 69.2401, 'method': 99, 'fajrAngle': 15.0, 'ishaAngle': 15.0});
+      expect(await repo(byPath).refresh(DateTime(2026, 12, 10, 9)), isTrue);
+      expect(reqs.single.queryParameters['methodSettings'], '15.0,null,15.0');
     });
 
     // FR-009.1 AC-1: coordinates win over city/country when both are set.

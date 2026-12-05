@@ -7,11 +7,12 @@ import '../../core/module_ui.dart';
 import '../../core/settings.dart';
 import '../../l10n/app_localizations.dart';
 import 'locator.dart';
+import 'prayer_rules.dart';
 import 'prayer_ui.dart';
 import 'starting_qada_form.dart';
 
-/// Every Aladhan method id (owner OQ-4 B), in Aladhan id order. 6 does not exist; 99 Custom needs methodSettings.
-const kAladhanMethods = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+/// Every Aladhan method id (owner OQ-4 B), in Aladhan id order. 6 does not exist; 99 Custom sends Settings angles.
+const kAladhanMethods = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, kCustomMethod];
 
 String methodName(AppLocalizations l, int id) => switch (id) {
   0 => l.method0,
@@ -37,6 +38,7 @@ String methodName(AppLocalizations l, int id) => switch (id) {
   21 => l.method21,
   22 => l.method22,
   23 => l.method23,
+  kCustomMethod => l.method99,
   _ => '$id',
 };
 
@@ -380,10 +382,43 @@ class MethodSchoolFields extends StatelessWidget {
               ui.timesChanged();
             },
           ),
+          if (s.method == kCustomMethod) ...[
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(child: _AngleField('fajr', l.fajrAngle, s.fajrAngle, (v) => s.setFajrAngle(v), ui)),
+                const SizedBox(width: 16),
+                Expanded(child: _AngleField('isha', l.ishaAngle, s.ishaAngle, (v) => s.setIshaAngle(v), ui)),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
+}
+
+/// One custom angle in degrees; saves only values in 10..25 (others are typos) and marks times for a refresh.
+class _AngleField extends StatelessWidget {
+  const _AngleField(this.id, this.label, this.value, this.save, this.ui);
+  final String id, label;
+  final double value;
+  final Future<void> Function(double) save;
+  final PrayerModuleUi ui;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    key: ValueKey('angle-$id'),
+    initialValue: '$value',
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    decoration: InputDecoration(labelText: label, suffixText: '°', border: const OutlineInputBorder()),
+    onChanged: (t) async {
+      final v = double.tryParse(t.replaceAll(',', '.'));
+      if (v == null || v < 10 || v > 25) return;
+      await save(v);
+      ui.timesChanged();
+    },
+  );
 }
 
 /// Man / Woman, nothing selected until chosen (OQ-7 A).
@@ -506,7 +541,7 @@ class _PrayerSettingsSectionState extends State<PrayerSettingsSection> {
 
   Future<void> _edit(Widget Function(BuildContext) body) async {
     final s = widget.ui.module.settings;
-    Object snapshot() => (s.lat, s.lng, s.city, s.country, s.method, s.school);
+    Object snapshot() => (s.lat, s.lng, s.city, s.country, s.method, s.school, s.fajrAngle, s.ishaAngle);
     final before = snapshot();
     await showModalBottomSheet<void>(
       context: context,

@@ -276,5 +276,8 @@
   "introWidgets": "Add the home-screen widgets to tick prayers without opening the app. Reminders tell you when each prayer starts.",
   "introPrivacy": "Your history stays on your phone. Export it to CSV any time.",
   "introStart": "Get started",
-  "howItWorks": "How it works"
+  "howItWorks": "How it works",
+  "method99": "Custom angles",
+  "fajrAngle": "Fajr angle",
+  "ishaAngle": "Isha angle"
 }

@@ -72,7 +72,11 @@ class TimesRepo {
   Uri? _uri(DateTime m) {
     final method = s.method, lat = s.lat, lng = s.lng, city = s.city ?? '', country = s.country ?? '';
     if (method == null) return null;
-    final q = {'method': '$method', 'school': '${s.school}'};
+    final q = {
+      'method': '$method',
+      'school': '${s.school}',
+      if (method == kCustomMethod) 'methodSettings': '${s.fajrAngle},null,${s.ishaAngle}', // Aladhan custom angles
+    };
     if (lat != null && lng != null) {
       // Rounded to 2 decimals (~1 km) so the exact position never leaves the device (NFR-004).
       return Uri.https('api.aladhan.com', '/v1/calendar/${m.year}/${m.month}',

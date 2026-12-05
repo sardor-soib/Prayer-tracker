@@ -119,8 +119,8 @@ void main() {
       ); // menstrual is not done
     });
 
-    // US-021 AC-1, D1: `at` = cached start time in epoch ms; witr has none, qiyam = lastThird.
-    test('at is the cached time in ms, witr null, qiyam lastThird', () {
+    // US-021 AC-1, D1: `at` = cached start time in epoch ms; witr has none, qiyam = next Fajr - 1 h (owner).
+    test('at is the cached time in ms, witr null, qiyam an hour before Fajr', () {
       for (final p in fardPrayers) {
         expect(
           byId(j['items'], p)['at'],
@@ -131,7 +131,7 @@ void main() {
       expect(byId(j['items'], 'witr')['at'], isNull);
       expect(
         byId(j['items'], 'qiyam')['at'],
-        day1.lastThird.millisecondsSinceEpoch,
+        DateTime(2026, 12, 2, 4, 40).millisecondsSinceEpoch,
       );
     });
 

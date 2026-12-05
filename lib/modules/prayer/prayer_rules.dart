@@ -3,6 +3,9 @@ import '../../core/dates.dart';
 const allPrayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'witr', 'qiyam'];
 const fardPrayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
+/// Aladhan's custom method: Fajr and Isha angles come from Settings.
+const kCustomMethod = 99;
+
 class DayTimes {
   final String date;
   final DateTime fajr, sunrise, dhuhr, asr, maghrib, isha, lastThird;
@@ -15,7 +18,8 @@ class DayTimes {
         'asr' => asr,
         'maghrib' => maghrib,
         'isha' => isha,
-        'qiyam' => lastThird,
+        // Owner: Qiyam = one hour before the next Fajr (today's Fajr + 1 day stands in for it, ~1 min off).
+        'qiyam' => DateTime(fajr.year, fajr.month, fajr.day + 1, fajr.hour - 1, fajr.minute),
         _ => null,
       };
 }
