@@ -121,7 +121,12 @@ Future<String> widgetData(
     for (final b in await m.repo.range(m.id, day, day))
       if (b.state == BoxState.ada) b.item,
   };
-  final n = parseYmd(next);
+  // A prayer day ends at the next day's Fajr, or at its midnight without cached times.
+  Future<int> endOf(String d, [DayTimes? t]) async {
+    final n = parseYmd(addDays(d, 1));
+    return ((t ?? await m.timesFor(addDays(d, 1)))?.fajr ?? DateTime(n.year, n.month, n.day)).millisecondsSinceEpoch;
+  }
+
   final qadaSet = m.qadaItems(s);
   final qada = [
     for (final i in items)
@@ -148,9 +153,9 @@ Future<String> widgetData(
 
   return jsonEncode({
     ...block(day, times, done),
-    'until': (nextTimes?.fajr ?? DateTime(n.year, n.month, n.day))
-        .millisecondsSinceEpoch,
+    'until': await endOf(day, nextTimes),
     'next': block(next, nextTimes, const {}),
+    'nextUntil': await endOf(next), // past it the data is stale: the widget shows its empty state (opens the app)
     'qada': [
       for (final i in qada)
         {'id': i, 'name': prayerName(l, i), 'made': made[i] ?? false},

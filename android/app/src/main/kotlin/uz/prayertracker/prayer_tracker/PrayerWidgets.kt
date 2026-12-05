@@ -122,6 +122,8 @@ private fun render(
     val v =
         try {
           val root = JSONObject(data ?: throw IllegalStateException())
+          // Past the next day too (app not opened for 2 days): stale, so show the empty state; a tap opens the app.
+          if (now >= root.optLong("nextUntil", Long.MAX_VALUE)) throw IllegalStateException()
           // D6: after the prayer day ends, show the prepared next day until the app re-syncs.
           val block = if (now >= root.getLong("until")) root.getJSONObject("next") else root
           // The host reapplies onto the old views, so every state set in one branch is reset in the other.

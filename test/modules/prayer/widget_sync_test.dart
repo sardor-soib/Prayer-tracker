@@ -159,6 +159,14 @@ void main() {
         expect(i['label'], i['name'], reason: i['id']);
       }
       expect(byId(next['items'], 'asr')['at'], day2.asr.millisecondsSinceEpoch);
+      expect(j['nextUntil'], DateTime(2026, 12, 3).millisecondsSinceEpoch); // 12-03 times not cached: midnight
+    });
+
+    // Audit 2: nextUntil is the Fajr after the next day when cached.
+    test('nextUntil uses the cached Fajr of the day after next', () async {
+      final day3 = dt('2026-12-03');
+      final j = await data(await module({}, times: [day1, day2, day3]));
+      expect(j['nextUntil'], day3.fajr.millisecondsSinceEpoch);
     });
 
     // NFR-004 AC-7, owner OQ-4 + widget redesign: exact key sets; qada items are {id,name,made} (no count, no total).
@@ -169,6 +177,7 @@ void main() {
         'until',
         'items',
         'next',
+        'nextUntil',
         'qada',
         'qadaTitle',
       });
