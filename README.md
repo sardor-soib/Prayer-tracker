@@ -67,7 +67,8 @@ flutter build apk --release   # debug-signed unless the release key variables be
 
 ## Releasing
 
-CI (`.gitlab-ci.yml`) builds an APK on every push to `dev` and `main`. A release is made from a tag:
+CI (`.gitlab-ci.yml`) builds only for `v*` tags, to save shared-runner minutes. For a test APK from a branch, use
+**Build → Pipelines → Run pipeline**. A release is made from a tag:
 
 1. Bump `version:` in `pubspec.yaml` (e.g. `1.1.0+2`; the number after `+` must grow every release) and add a
    `## [1.1.0] - YYYY-MM-DD` section to [CHANGELOG.md](CHANGELOG.md).
