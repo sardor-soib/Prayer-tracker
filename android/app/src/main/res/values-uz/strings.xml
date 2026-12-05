@@ -6,5 +6,5 @@
     <string name="widget_combined_label">Ado va Qazo</string>
     <string name="widget_ada_desc">Bugungi namozlarni öz vaqtida belgilang</string>
     <string name="widget_qada_desc">Har bosişda bitta qazo kamayadi</string>
-    <string name="widget_combined_desc">Ado, qolgan qazo va keyingi namoz vaqti</string>
+    <string name="widget_combined_desc">Ado namozlari, qazo tugmalari va keyingi namoz vaqti</string>
 </resources>

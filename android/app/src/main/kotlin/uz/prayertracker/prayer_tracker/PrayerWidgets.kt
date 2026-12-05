@@ -88,7 +88,7 @@ private class Size(val width: Int, val height: Int) {
     if (width <= 0 || n <= 0) return null
     val byWidth = (width - 12) / n - CELL_MARGIN
     val byHeight = if (height > 0) (height - chrome) / rows - CELL_MARGIN else byWidth
-    return minOf(byWidth, byHeight).coerceAtLeast(24)
+    return minOf(byWidth, byHeight).coerceAtLeast(1) // no floor above what fits: a bigger one would cut the row (review W-2)
   }
 }
 

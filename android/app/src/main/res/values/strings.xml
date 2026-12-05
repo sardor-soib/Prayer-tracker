@@ -7,5 +7,5 @@
     <string name="widget_combined_label">Ada and Qada</string>
     <string name="widget_ada_desc">Tick today\'s prayers on time</string>
     <string name="widget_qada_desc">Make up one missed prayer per tap</string>
-    <string name="widget_combined_desc">Ada, qada left and the next prayer time</string>
+    <string name="widget_combined_desc">Today\'s prayers, qada buttons and the next prayer time</string>
 </resources>
