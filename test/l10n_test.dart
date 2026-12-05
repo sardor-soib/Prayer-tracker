@@ -17,11 +17,11 @@ void main() {
   final en = arb('en'), uz = arb('uz'), ru = arb('ru');
   final all = {'en': en, 'uz': uz, 'ru': ru};
 
-  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 103 keys (PLAN-005 +34, PLAN-006 +10, PLAN-007 +2, PLAN-008 step 1 +17, step 2 +44, step 3 +5 -1 comingSoon = 151; PLAN-010 importGapNote +1 = 152), every value a non-empty String.
+  // NFR-007 AC-2, FR-018.1 AC-1: three locales with the same 103 keys (PLAN-005 +34, PLAN-006 +10, PLAN-007 +2, PLAN-008 step 1 +17, step 2 +44, step 3 +5 -1 comingSoon = 151; PLAN-010 importGapNote +1 = 152; widget redesign widgetQadaTitle +1 = 153), every value a non-empty String.
   test('T15 same key set in en/uz/ru', () {
     expect(keysOf(uz), keysOf(en));
     expect(keysOf(ru), keysOf(en));
-    expect(keysOf(en).length, 152);
+    expect(keysOf(en).length, 153);
     for (final e in all.entries) {
       expect(e.value['@@locale'], e.key);
       for (final k in keysOf(e.value)) {

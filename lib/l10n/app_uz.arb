@@ -151,5 +151,6 @@
   "remindersInexact": "Eslatmalar keçikişi mumkin. Aniq signallarga ruxsat bering.",
   "notificationsOff": "Bu ilova uçun bildirişnomalar öçirilgan.",
   "openSettings": "Sozlamalarni oçiş",
-  "about": "Ilova haqida va litsenziyalar"
+  "about": "Ilova haqida va litsenziyalar",
+  "widgetQadaTitle": "Qazo namozlari"
 }

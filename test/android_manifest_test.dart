@@ -141,10 +141,17 @@ void main() {
       expect(xml, contains('android:minHeight="'), reason: name);
       expect(xml, contains('android:targetCellWidth="4"'), reason: name);
       expect(xml, contains('android:targetCellHeight="$height"'), reason: name);
+      // Widget redesign: a taller widget gives bigger squares.
+      expect(
+        xml,
+        contains('android:resizeMode="horizontal|vertical"'),
+        reason: name,
+      );
     }
   });
 
-  // FR-015.1 (owner OQ-4: Qada slots show no count), NFR-007: layout ids, no text literals.
+  // FR-015.1 (owner OQ-4: Qada slots show no count), widget redesign (filled squares, header, no total), NFR-007:
+  // layout ids, state drawables, no text literals.
   test('M7 widget layouts have the expected ids and no text literals', () {
     String read(String n) =>
         File('android/app/src/main/res/layout/$n.xml').readAsStringSync();
@@ -158,17 +165,20 @@ void main() {
     hasIds(ada, [
       'ada_row',
       for (var i = 0; i < 7; i++)
-        for (final p in ['ada', 'ada_name', 'ada_time', 'ada_check']) '$p$i',
+        for (final p in ['ada', 'ada_name', 'ada_time']) '$p$i',
     ], 'widget_ada_row');
     expect(
       RegExp(r'android:id="@\+id/ada(?:_name|_time|_check)?\d"')
           .allMatches(ada)
           .length,
-      28,
+      21,
     );
+    expect(ada, isNot(contains('checkbox')), reason: 'buttons, not checkboxes');
 
     final qada = read('widget_qada_row');
     hasIds(qada, [
+      'qada_block',
+      'qada_title',
       'qada_row',
       for (var i = 0; i < 6; i++)
         for (final p in ['qada', 'qada_name']) '$p$i',
@@ -179,29 +189,50 @@ void main() {
     );
     expect(qada, isNot(contains('qada_count')));
 
-    for (final n in ['ada', 'qada']) {
-      final xml = read('widget_$n');
-      expect(xml, contains('android:id="@android:id/background"'), reason: n);
-      hasIds(xml, ['empty'], 'widget_$n');
-      expect(xml, contains('layout="@layout/widget_${n}_row"'), reason: n);
-    }
-    final combined = read('widget_combined');
-    expect(combined, contains('android:id="@android:id/background"'));
-    hasIds(combined, [
-      'empty',
+    hasIds(read('widget_header'), [
       'header',
       'date',
-      'total',
       'next_name',
       'next_time',
-    ], 'widget_combined');
-    expect(combined, contains('layout="@layout/widget_ada_row"'));
-    expect(combined, contains('layout="@layout/widget_qada_row"'));
+    ], 'widget_header');
+    expect(read('widget_header'), isNot(contains('@+id/total')));
+    // Every widget has a header: Ada and Combined the date line, Qada its title (in widget_qada_row).
+    for (final (n, parts) in [
+      ('ada', ['widget_header', 'widget_ada_row']),
+      ('qada', ['widget_qada_row']),
+      ('combined', ['widget_header', 'widget_ada_row', 'widget_qada_row']),
+    ]) {
+      final xml = read('widget_$n');
+      expect(xml, contains('android:id="@android:id/background"'), reason: n);
+      expect(xml, contains('@drawable/wg_bg'), reason: n);
+      hasIds(xml, ['empty'], 'widget_$n');
+      for (final part in parts) {
+        expect(xml, contains('layout="@layout/$part"'), reason: '$n $part');
+      }
+    }
+    hasIds(read('widget_combined'), ['divider'], 'widget_combined');
+
+    // One shape for every state; light and dark colour sets with the same names.
+    for (final d in ['wg_btn_off', 'wg_btn_on', 'wg_btn_current']) {
+      expect(
+        File('android/app/src/main/res/drawable/$d.xml').readAsStringSync(),
+        contains('android:radius="4dp"'),
+        reason: d,
+      );
+    }
+    Set<String> colors(String dir) => RegExp(r'<color name="(\w+)"')
+        .allMatches(
+          File('android/app/src/main/res/$dir/colors.xml').readAsStringSync(),
+        )
+        .map((m) => m[1]!)
+        .toSet();
+    expect(colors('values-night'), colors('values'));
 
     for (final n in [
       'widget_ada',
       'widget_qada',
       'widget_combined',
+      'widget_header',
       'widget_ada_row',
       'widget_qada_row',
     ]) {
@@ -216,7 +247,7 @@ void main() {
     ).readAsStringSync();
     expect(kt, contains('package uz.prayertracker.prayer_tracker'));
     for (final n in kWidgetNames) {
-      expect(kt, contains('class $n : HomeWidgetProvider()'), reason: n);
+      expect(kt, contains('class $n : SquaresWidget()'), reason: n);
     }
     for (final s in [
       'HomeWidgetBackgroundIntent.getBroadcast',
@@ -231,6 +262,14 @@ void main() {
       'setViewVisibility(R.id.empty, View.GONE)',
       'setViewVisibility(ADA[i], View.VISIBLE)',
       'setViewVisibility(QADA[i], View.VISIBLE)',
+      // Widget redesign: keys read from the JSON, state drawables, re-render on resize.
+      'abstract class SquaresWidget : HomeWidgetProvider()',
+      'onAppWidgetOptionsChanged',
+      '"qadaTitle"',
+      '"owed"',
+      'R.drawable.wg_btn_on',
+      'R.drawable.wg_btn_current',
+      'R.drawable.wg_btn_off',
     ]) {
       expect(kt, contains(s), reason: s);
     }
@@ -254,8 +293,11 @@ void main() {
       ('CombinedWidget', 'combined'),
     ]) {
       final r = receivers.singleWhere((r) => r.contains('.$cls"'));
-      expect(r, contains('android:label="@string/widget_${x}_label"'),
-          reason: cls);
+      expect(
+        r,
+        contains('android:label="@string/widget_${x}_label"'),
+        reason: cls,
+      );
     }
   });
 
@@ -290,13 +332,15 @@ void main() {
       final xml = File('android/app/src/main/res/$dir/strings.xml')
           .readAsStringSync();
       final s = {
-        for (final m in RegExp(r'<string name="([^"]+)">([^<]*)</string>')
-            .allMatches(xml))
+        for (final m in RegExp(
+          r'<string name="([^"]+)">([^<]*)</string>',
+        ).allMatches(xml))
           m[1]!: m[2]!.replaceAll(r"\'", "'"),
       };
       expect(s.keys.toSet(), names, reason: dir);
-      final arb = jsonDecode(File('lib/l10n/app_$lang.arb').readAsStringSync())
-          as Map<String, dynamic>;
+      final arb = jsonDecode(
+        File('lib/l10n/app_$lang.arb').readAsStringSync(),
+      ) as Map<String, dynamic>;
       expect(s['app_name'], arb['appTitle'], reason: dir);
       expect(s['widget_ada_label'], arb['sectionAda'], reason: dir);
       expect(s['widget_qada_label'], arb['sectionQada'], reason: dir);

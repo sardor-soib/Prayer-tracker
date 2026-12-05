@@ -19,13 +19,18 @@ import 'times.dart';
 import 'today_section.dart';
 
 const kWidgetKey = 'data';
-const kWidgetNames = ['AdaWidget', 'QadaWidget', 'CombinedWidget']; // Kotlin class names (ADR-013 package)
+const kWidgetNames = [
+  'AdaWidget',
+  'QadaWidget',
+  'CombinedWidget',
+]; // Kotlin class names (ADR-013 package)
 
 /// Platform seam over home_widget (like Notifications); tests pass FakeWidgetHost.
 class WidgetHost {
   const WidgetHost();
 
-  Future<void> register() => HomeWidget.registerInteractivityCallback(widgetCallback);
+  Future<void> register() =>
+      HomeWidget.registerInteractivityCallback(widgetCallback);
 
   Future<void> push(String data) async {
     await HomeWidget.saveWidgetData<String>(kWidgetKey, data);
@@ -44,40 +49,74 @@ Future<void> widgetCallback(Uri? uri) async {
     await s.p.reload(); // the app may have changed prefs since this engine cached them (ADR-017)
     // Never close: sqflite_android shares this native handle with the running app.
     final db = await openAppDb(moduleMigrations: moduleMigrations);
-    final m = PrayerModule(BoxRepo(db), s, TimesRepo(db, http.Client(), s).forDate);
+    final m = PrayerModule(
+      BoxRepo(db),
+      s,
+      TimesRepo(db, http.Client(), s).forDate,
+    );
     await handleTap(uri, m, const WidgetHost(), DateTime.now());
   } catch (e) {
-    debugPrint('widget callback failed: ${e.runtimeType}'); // no message: may hold dates (NFR-004)
+    debugPrint(
+      'widget callback failed: ${e.runtimeType}',
+    ); // no message: may hold dates (NFR-004)
   }
 }
 
-Future<void> _taps = Future.value(); // one background isolate: taps apply one at a time (W-4)
+Future<void> _taps =
+    Future.value(); // one background isolate: taps apply one at a time (W-4)
 
 /// Applies a widget tap (PLAN-009 D7): only `prayertracker://tick|fill?item=..&day=<current prayer day>` writes.
 /// Then re-syncs (no-op before setup). Never throws. Taps are chained, so a double tap toggles twice (PLAN-010 D4).
 Future<void> handleTap(Uri? uri, PrayerModule m, WidgetHost h, DateTime now) =>
-    _taps = _taps.catchError((_) {}).then((_) => _applyTap(uri, m, h, now)); // one failed tap never blocks the next
+    _taps = _taps
+        .catchError((_) {})
+        .then(
+          (_) => _applyTap(uri, m, h, now),
+        ); // one failed tap never blocks the next
 
-Future<void> _applyTap(Uri? uri, PrayerModule m, WidgetHost h, DateTime now) async {
+Future<void> _applyTap(
+  Uri? uri,
+  PrayerModule m,
+  WidgetHost h,
+  DateTime now,
+) async {
   final s = m.settings;
   if (!s.setupDone) return;
   try {
-    final item = uri?.queryParameters['item'], day = uri?.queryParameters['day'];
-    if (uri != null && uri.scheme == 'prayertracker' && item != null && day == await m.prayerDay(now)) {
+    final item = uri?.queryParameters['item'],
+        day = uri?.queryParameters['day'];
+    if (uri != null &&
+        uri.scheme == 'prayertracker' &&
+        item != null &&
+        day == await m.prayerDay(now)) {
       if (uri.host == 'tick' && m.items(s).contains(item)) {
-        await m.setAda(item, day!, await m.repo.get(m.id, item, day) != BoxState.ada);
+        await m.setAda(
+          item,
+          day!,
+          await m.repo.get(m.id, item, day) != BoxState.ada,
+        );
       } else if (uri.host == 'fill' && m.qadaItems(s).contains(item)) {
-        await m.repo.fillLatestOwed(m.id, item); // Today's path: logs qada_log so undoLastFill reverts it
+        await m.repo.fillLatestOwed(
+          m.id,
+          item,
+        ); // Today's path: logs qada_log so undoLastFill reverts it
       }
     }
   } catch (e) {
-    debugPrint('widget tap failed: ${e.runtimeType}'); // no message: may hold dates (NFR-004)
+    debugPrint(
+      'widget tap failed: ${e.runtimeType}',
+    ); // no message: may hold dates (NFR-004)
   }
   await syncWidget(m, h, now);
 }
 
-/// The widget JSON (PLAN-009 D1, owner OQ-4): names, times, ada ticks and qada total only (NFR-004).
-Future<String> widgetData(PrayerModule m, AppLocalizations l, DateTime now) async {
+/// The widget JSON (PLAN-009 D1, owner OQ-4, widget redesign): names, times, ada ticks and an owed flag per qada
+/// slot, no counts (NFR-004).
+Future<String> widgetData(
+  PrayerModule m,
+  AppLocalizations l,
+  DateTime now,
+) async {
   final s = m.settings, items = m.items(s);
   final day = await m.prayerDay(now), next = addDays(day, 1);
   final times = await m.timesFor(day), nextTimes = await m.timesFor(next);
@@ -103,29 +142,42 @@ Future<String> widgetData(PrayerModule m, AppLocalizations l, DateTime now) asyn
           'name': prayerName(l, i),
           'at': t?.of(i)?.millisecondsSinceEpoch,
           'done': done.contains(i),
-          'label': done.contains(i) ? l.cellLabel(prayerName(l, i), l.stateOnTime) : prayerName(l, i),
+          'label': done.contains(i)
+              ? l.cellLabel(prayerName(l, i), l.stateOnTime)
+              : prayerName(l, i),
         },
     ],
   };
 
   return jsonEncode({
     ...block(day, times, done),
-    'until': (nextTimes?.fajr ?? DateTime(n.year, n.month, n.day)).millisecondsSinceEpoch,
+    'until': (nextTimes?.fajr ?? DateTime(n.year, n.month, n.day))
+        .millisecondsSinceEpoch,
     'next': block(next, nextTimes, const {}),
     'qada': [
-      for (final i in qada) {'id': i, 'name': prayerName(l, i)},
+      for (final i in qada)
+        {'id': i, 'name': prayerName(l, i), 'owed': (owed[i] ?? 0) > 0},
     ],
-    'total': l.cellLabel(l.graphTitle, '${owed.values.fold(0, (a, b) => a + b)}'),
+    'qadaTitle': l.widgetQadaTitle,
   });
 }
 
 /// Pushes fresh widget data; a no-op before setup (same gate as StartWork). Never throws.
-Future<void> syncWidget(PrayerModule m, WidgetHost h, DateTime now, {bool register = false}) async {
+Future<void> syncWidget(
+  PrayerModule m,
+  WidgetHost h,
+  DateTime now, {
+  bool register = false,
+}) async {
   if (!m.settings.setupDone) return;
   try {
     if (register) await h.register();
-    await h.push(await widgetData(m, lookupAppLocalizations(appLocale(m.settings)), now));
+    await h.push(
+      await widgetData(m, lookupAppLocalizations(appLocale(m.settings)), now),
+    );
   } catch (e) {
-    debugPrint('widget sync failed: ${e.runtimeType}'); // no message: may hold dates (NFR-004)
+    debugPrint(
+      'widget sync failed: ${e.runtimeType}',
+    ); // no message: may hold dates (NFR-004)
   }
 }

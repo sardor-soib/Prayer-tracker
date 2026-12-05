@@ -1,224 +1,260 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Ada buttons (widget redesign): up to 7 equal cells; Kotlin hides unused ones and sizes the row square. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ada_row"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="48dp"
     android:orientation="horizontal">
-
     <LinearLayout
         android:id="@+id/ada0"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:layout_margin="2dp"
+        android:background="@drawable/wg_btn_off"
+        android:orientation="vertical"
+        android:padding="2dp">
         <TextView
             android:id="@+id/ada_name0"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="11sp" />
-        <ImageView
-            android:id="@+id/ada_check0"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:importantForAccessibility="no"
-            android:src="@android:drawable/checkbox_off_background" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="bottom|center_horizontal" />
         <TextView
             android:id="@+id/ada_time0"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="10sp" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif"
+            android:gravity="top|center_horizontal" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/ada1"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:layout_margin="2dp"
+        android:background="@drawable/wg_btn_off"
+        android:orientation="vertical"
+        android:padding="2dp">
         <TextView
             android:id="@+id/ada_name1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="11sp" />
-        <ImageView
-            android:id="@+id/ada_check1"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:importantForAccessibility="no"
-            android:src="@android:drawable/checkbox_off_background" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="bottom|center_horizontal" />
         <TextView
             android:id="@+id/ada_time1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="10sp" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif"
+            android:gravity="top|center_horizontal" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/ada2"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:layout_margin="2dp"
+        android:background="@drawable/wg_btn_off"
+        android:orientation="vertical"
+        android:padding="2dp">
         <TextView
             android:id="@+id/ada_name2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="11sp" />
-        <ImageView
-            android:id="@+id/ada_check2"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:importantForAccessibility="no"
-            android:src="@android:drawable/checkbox_off_background" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="bottom|center_horizontal" />
         <TextView
             android:id="@+id/ada_time2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="10sp" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif"
+            android:gravity="top|center_horizontal" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/ada3"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:layout_margin="2dp"
+        android:background="@drawable/wg_btn_off"
+        android:orientation="vertical"
+        android:padding="2dp">
         <TextView
             android:id="@+id/ada_name3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="11sp" />
-        <ImageView
-            android:id="@+id/ada_check3"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:importantForAccessibility="no"
-            android:src="@android:drawable/checkbox_off_background" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="bottom|center_horizontal" />
         <TextView
             android:id="@+id/ada_time3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="10sp" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif"
+            android:gravity="top|center_horizontal" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/ada4"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:layout_margin="2dp"
+        android:background="@drawable/wg_btn_off"
+        android:orientation="vertical"
+        android:padding="2dp">
         <TextView
             android:id="@+id/ada_name4"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="11sp" />
-        <ImageView
-            android:id="@+id/ada_check4"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:importantForAccessibility="no"
-            android:src="@android:drawable/checkbox_off_background" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="bottom|center_horizontal" />
         <TextView
             android:id="@+id/ada_time4"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="10sp" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif"
+            android:gravity="top|center_horizontal" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/ada5"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:layout_margin="2dp"
+        android:background="@drawable/wg_btn_off"
+        android:orientation="vertical"
+        android:padding="2dp">
         <TextView
             android:id="@+id/ada_name5"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="11sp" />
-        <ImageView
-            android:id="@+id/ada_check5"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:importantForAccessibility="no"
-            android:src="@android:drawable/checkbox_off_background" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="bottom|center_horizontal" />
         <TextView
             android:id="@+id/ada_time5"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="10sp" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif"
+            android:gravity="top|center_horizontal" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/ada6"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:layout_margin="2dp"
+        android:background="@drawable/wg_btn_off"
+        android:orientation="vertical"
+        android:padding="2dp">
         <TextView
             android:id="@+id/ada_name6"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="11sp" />
-        <ImageView
-            android:id="@+id/ada_check6"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:importantForAccessibility="no"
-            android:src="@android:drawable/checkbox_off_background" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="bottom|center_horizontal" />
         <TextView
             android:id="@+id/ada_time6"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/wg_on_surface"
             android:maxLines="1"
-            android:ellipsize="end"
-            android:textColor="#FFFFFFFF"
-            android:textSize="10sp" />
+            android:textSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif"
+            android:gravity="top|center_horizontal" />
     </LinearLayout>
 </LinearLayout>

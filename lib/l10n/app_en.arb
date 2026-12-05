@@ -258,5 +258,7 @@
   "remindersInexact": "Reminders may be late. Allow exact alarms.",
   "notificationsOff": "Notifications are off for this app.",
   "openSettings": "Open settings",
-  "about": "About and licences"
+  "about": "About and licences",
+  "widgetQadaTitle": "Qada prayers",
+  "@widgetQadaTitle": {"description": "Home-screen widget title over the qada buttons."}
 }
