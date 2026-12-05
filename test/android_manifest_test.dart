@@ -302,7 +302,7 @@ void main() {
   });
 
   // FR-018 (PLAN-010 V17): widget picker descriptions.
-  test('V17 widget info has a description', () {
+  test('V17 widget info has a description and a preview image', () {
     for (final x in ['ada', 'qada', 'combined']) {
       expect(
         File('android/app/src/main/res/xml/widget_${x}_info.xml')
@@ -310,6 +310,13 @@ void main() {
         contains('android:description="@string/widget_${x}_desc"'),
         reason: x,
       );
+      // Owner: the widget picker shows a preview image of each widget; the PNG must exist.
+      expect(
+        File('android/app/src/main/res/xml/widget_${x}_info.xml').readAsStringSync(),
+        contains('android:previewImage="@drawable/widget_${x}_preview"'),
+        reason: x,
+      );
+      expect(File('android/app/src/main/res/drawable-nodpi/widget_${x}_preview.png').existsSync(), isTrue, reason: x);
     }
   });
 
@@ -345,5 +352,17 @@ void main() {
       expect(s['widget_ada_label'], arb['sectionAda'], reason: dir);
       expect(s['widget_qada_label'], arb['sectionQada'], reason: dir);
     }
+  });
+
+  // Owner: launcher icon A is vector-only: adaptive on API 26+, a layer-list of the same layers on API 24-25.
+  test('I1 launcher icon A', () {
+    for (final dir in ['mipmap-anydpi-v26', 'mipmap']) {
+      final xml = File('android/app/src/main/res/$dir/ic_launcher.xml').readAsStringSync();
+      expect(xml, contains('@drawable/ic_launcher_fg'), reason: dir);
+      expect(xml, contains('@color/ic_launcher_bg'), reason: dir);
+    }
+    expect(Directory('android/app/src/main/res').listSync().whereType<Directory>().where(
+      (d) => d.path.contains('mipmap-') && File('${d.path}/ic_launcher.png').existsSync(),
+    ), isEmpty); // no stale Flutter PNG shadows the vector icon
   });
 }

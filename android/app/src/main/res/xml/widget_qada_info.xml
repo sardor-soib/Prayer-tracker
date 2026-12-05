@@ -2,6 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_qada"
     android:description="@string/widget_qada_desc"
+    android:previewImage="@drawable/widget_qada_preview"
     android:minWidth="250dp"
     android:minHeight="40dp"
     android:targetCellWidth="4"

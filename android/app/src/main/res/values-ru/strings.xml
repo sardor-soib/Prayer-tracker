@@ -5,6 +5,6 @@
     <string name="widget_qada_label">Каза</string>
     <string name="widget_combined_label">Вовремя и каза</string>
     <string name="widget_ada_desc">Отмечайте намазы, прочитанные вовремя</string>
-    <string name="widget_qada_desc">Одно нажатие — один восполненный намаз</string>
+    <string name="widget_qada_desc">Отметить последний пропущенный намаз восполненным</string>
     <string name="widget_combined_desc">Намазы вовремя, кнопки каза и время следующего намаза</string>
 </resources>

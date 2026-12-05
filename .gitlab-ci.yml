@@ -1,12 +1,15 @@
-# Builds the Android APK on pushes to dev/main. Project rule: analyze and the full suite pass before the build.
+# Builds the Android APK on pushes to dev/main and on v* tags. Project rule: analyze and the full suite pass before the build.
+# A v* tag (e.g. v1.0.0, matching pubspec's version) builds the APK with the release key, uploads it to the
+# package registry and creates a GitLab release whose notes are that version's CHANGELOG.md section.
 # Flutter is pinned by git tag (no prebuilt 3.50.1 image exists); the Android SDK image accepts licenses,
 # so Gradle can fetch the missing platform 37 and the NDK itself.
-# shortcut: release is signed with the runner's throwaway debug key, so a new build cannot update an installed
-# one in place; switch to a keystore from masked CI variables before daily use.
+# Signing: ANDROID_KEYSTORE_BASE64 / _PASSWORD, ANDROID_KEY_ALIAS / _PASSWORD (masked CI variables, see README).
+# Without them a branch build is debug-signed; a tag build fails instead of releasing a debug-signed APK.
 build-apk:
   image: ghcr.io/cirruslabs/android-sdk:36-ndk
   rules:
     - if: $CI_COMMIT_BRANCH == "dev" || $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG =~ /^v\d/
   variables:
     FLUTTER_VERSION: "3.50.1"
     PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
@@ -16,8 +19,8 @@ build-apk:
     paths: [.flutter, .pub-cache, .gradle-home]
   before_script:
     - apt-get update -qq && apt-get install -y -qq libsqlite3-dev unzip xz-utils > /dev/null # sqflite ffi tests need libsqlite3
-    # shortcut: the GitLab connector stores text only, so the launcher PNGs are base64 text on GitLab; upload the real PNGs in the web UI to drop this.
-    - for f in android/app/src/main/res/mipmap-*/ic_launcher.png; do head -c4 "$f" | grep -q PNG || { base64 -d "$f" > "$f.tmp" && mv "$f.tmp" "$f"; }; done
+    # shortcut: the GitLab connector stores text only, so the widget preview PNGs are base64 text on GitLab; upload the real PNGs in the web UI to drop this.
+    - for f in android/app/src/main/res/drawable-nodpi/*.png; do head -c4 "$f" | grep -q PNG || { base64 -d "$f" > "$f.tmp" && mv "$f.tmp" "$f"; }; done
     - '[ -x .flutter/bin/flutter ] || git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git .flutter'
     - git config --global --add safe.directory "$CI_PROJECT_DIR/.flutter"
     - export PATH="$CI_PROJECT_DIR/.flutter/bin:$PATH"
@@ -26,8 +29,42 @@ build-apk:
   script:
     - flutter analyze
     - flutter test
+    - |
+      if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+        echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$CI_PROJECT_DIR/release.jks"
+        export ANDROID_KEYSTORE_PATH="$CI_PROJECT_DIR/release.jks"
+      elif [ -n "$CI_COMMIT_TAG" ]; then
+        echo "Release key variables are missing; refusing to publish a debug-signed release." && exit 1
+      fi
     - flutter build apk --release
+    - rm -f "$CI_PROJECT_DIR/release.jks"
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        grep -q "^version: ${CI_COMMIT_TAG#v}+" pubspec.yaml || { echo "Tag $CI_COMMIT_TAG does not match pubspec version"; exit 1; }
+        curl --fail --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file build/app/outputs/flutter-apk/app-release.apk \
+          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/prayer-tracker/$CI_COMMIT_TAG/prayer-tracker-$CI_COMMIT_TAG.apk"
+      fi
   artifacts:
     name: "prayer-tracker-$CI_COMMIT_SHORT_SHA"
     paths: [build/app/outputs/flutter-apk/app-release.apk]
     expire_in: 30 days
+
+release:
+  stage: deploy
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  needs: [build-apk]
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d/
+  script:
+    # This version's section of CHANGELOG.md, from its "## [x.y.z]" heading up to the next "## [" heading.
+    - awk -v v="## [${CI_COMMIT_TAG#v}]" 'index($0, v) == 1 {on = 1; next} /^## \[/ {on = 0} on' CHANGELOG.md > notes.md
+    - test -s notes.md
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: "Prayer Tracker $CI_COMMIT_TAG"
+    description: ./notes.md
+    assets:
+      links:
+        - name: "prayer-tracker-$CI_COMMIT_TAG.apk"
+          url: "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/prayer-tracker/$CI_COMMIT_TAG/prayer-tracker-$CI_COMMIT_TAG.apk"
+          link_type: package

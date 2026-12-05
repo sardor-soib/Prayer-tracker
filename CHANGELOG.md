@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to Prayer Tracker. Versions follow `version:` in `pubspec.yaml`; the release pipeline
+publishes the section whose heading matches the tag (`v1.0.0` → `## [1.0.0]`).
+
+## [1.0.0] - 2026-12-05
+
+First public release (Android).
+
+### Track your prayers
+- **Today screen**: tick each of the five daily prayers when you pray it on time (ada). The current prayer is
+  highlighted and its start time shown.
+- **Automatic qada**: prayers left unticked become qada (owed) at the next Fajr. Tap a prayer's qada button
+  each time you make one up; the newest owed one is cleared first. A snackbar lets you undo.
+- **Witr and Qiyam** (optional): Witr is wajib in the Hanafi school and becomes qada if missed; Qiyam
+  (Tahajjud) is tracked but never owed. Qiyam's time is one hour before Fajr.
+- **Starting qada**: enter the prayers you already owe when you set up, or redo it later from Settings.
+- **Women**: mark menstruation days; prayers on those days are not owed.
+
+### Prayer times
+- Times from the Aladhan service for your location, cached for the whole month so the app works offline.
+- Every Aladhan calculation method, plus **Custom angles** (your own Fajr and Isha angles), and Hanafi or
+  Standard Asr.
+- Location by GPS (city name filled in automatically) or by typing a city with suggestions. Only the rounded
+  coordinates (about 1 km) or the city name are sent.
+- Optional reminders when each prayer starts.
+
+### History
+- A year-long calendar grid: by days (all prayers) or by prayer. Tap a past day to correct it.
+- **On-time trend**: the weekly share of prayers prayed on time, with the overall percentage.
+- Export and import your full history as CSV.
+
+### Home-screen widgets
+- **Ada**, **Qada** and **Ada and Qada** widgets with previews in the widget picker. Tick prayers without
+  opening the app; the qada button toggles the latest missed prayer as made up.
+
+### Other
+- English, Uzbek (Latin) and Russian.
+- A short introduction on first launch (also under Settings → How it works).
+- New app icon.
+- All data stays on the phone; there is no account and no analytics.
