@@ -3,6 +3,11 @@
 All notable changes to Prayer Tracker. Versions follow `version` in `app.json`; the release pipeline
 publishes the section whose heading matches the tag (`v1.0.0` → `## [1.0.0]`).
 
+## [2.0.2] - 2026-12-21
+
+### Fixed
+- **Bottom menu**: it sits above the phone's navigation buttons instead of under them; the setup buttons too.
+
 ## [2.0.1] - 2026-12-21
 
 ### Fixed
