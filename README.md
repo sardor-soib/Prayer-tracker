@@ -1,128 +1,86 @@
 # Prayer Tracker
 
-A minimal Android app for keeping track of the five daily prayers: which ones you prayed on time (ada) and
-how many missed prayers (qada) you still have to make up. English, Uzbek (Latin) and Russian.
+A simple Android app for keeping track of your five daily prayers: which ones you prayed on time, and how many
+missed prayers (qada) you still have to make up. Available in English, Uzbek (Latin) and Russian.
+
+## Features
+
+- **Today at a glance**: today's prayers with their times. Tick each one you pray on time.
+- **Qada counter**: prayers you didn't tick become owed when the day ends. Tap once each time you make one up and
+  watch the count go down.
+- **Accurate prayer times** for your location, with the calculation method and Asr school of your choice. They keep
+  working offline.
+- **Reminders** when each prayer time starts.
+- **Home-screen widgets**: tick prayers and make up qada without opening the app.
+- **History**: a calendar of every day, coloured by how you did, plus a weekly trend of prayers on time, made up and
+  Qiyam.
+- **Witr and Qiyam** (Tahajjud), if you want to track them too.
+- **Menstruation days** for women: prayers missed on those days are not counted as owed.
+- **Backup**: export your history to a file and import it on a new phone.
+- **Private**: everything stays on your phone. No account, no ads, no tracking.
 
 ## Install
 
-1. Open the project's **Deploy → Releases** page on GitLab and download `prayer-tracker-vX.Y.Z.apk` from the
-   latest release.
-2. Open the file on your phone. Android asks once to allow installs from your browser or file manager; allow it.
-3. Newer releases install over the old one and keep your history (they are signed with the same key).
+1. Open [**Releases**](https://github.com/sardor-soib/Prayer-tracker/releases) and download the `.apk` file from the
+   newest release.
+2. Open the file on your phone. Android asks once to allow installs from your browser or file manager. Allow it.
+3. Later versions install over the old one and keep your history.
 
-Android 7.0 or newer is supported.
+Works on Android 7.0 or newer.
 
-## How it works
+## Using the app
 
-### First launch
-A short introduction, then four steps: **location**, **calculation method** (and Asr school), **gender**
-(women can mark menstruation days) and **extra prayers** (Witr, Qiyam), and optionally the qada you already owe.
-Everything can be changed later in Settings.
+### Getting started
+A short introduction, then a few quick questions: your **location**, the **calculation method** for prayer times,
+your **gender** (women can mark menstruation days) and which **extra prayers** you want to track (Witr, Qiyam).
+You can also enter the qada you already owe, either worked out from your age or as a number per prayer. Everything
+can be changed later in **Settings**.
 
-### The prayer day
-A prayer day runs from **Fajr to the next Fajr**, so Isha after midnight still counts for the evening before.
+### Your prayer day
+A prayer day runs from **Fajr to the next Fajr**, so an Isha prayed after midnight still counts for the evening
+before.
 
-### Ada and qada
-- On the **Today** screen, tick each prayer you prayed on time. Ticks can be undone until the day closes.
-- When the day closes (at the next Fajr), every unticked obligatory prayer becomes **owed**. Qada is simply
-  the number of owed prayers; nothing else is stored.
-- Each time you make up a prayer, tap its **qada button**: the newest owed prayer of that kind is marked as
-  made up. The snackbar offers **Undo**.
-- **Witr** (Hanafi wajib) is owed like the fard prayers. **Qiyam** (Tahajjud) is tracked but never owed; its
-  time is shown one hour before Fajr.
-- On days marked as **menstruation**, missed prayers are not owed.
+### Ticking prayers
+On the **Today** screen, tick each prayer you prayed on time. You can untick it until the day ends. When the next
+Fajr comes, every obligatory prayer you didn't tick is added to your qada.
+
+### Making up qada
+Each time you make up a missed prayer, tap its button in the **Qada** section. The count goes down by one. Made a
+mistake? Use **Undo**, or long-press the button.
+
+**Witr** is counted like the obligatory prayers. **Qiyam** is tracked but never added to qada; its time is shown
+one hour before Fajr.
 
 ### Prayer times
-Times come from the [Aladhan](https://aladhan.com) API for your location and the method you choose, and a
-whole month is cached, so the app keeps working offline. Choose **Custom angles** to set your own Fajr and
-Isha angles (10°–25°), for example to match a local authority's timetable. Only rounded coordinates
-(about 1 km) or your city name leave the phone.
+Times are calculated for your location with the method you choose. Pick **Custom angles** to match your local
+mosque's timetable. A whole month is saved on your phone, so the app works without internet.
 
 ### History
-- **By days**: one square per day, coloured by how many obligatory prayers were on time, made up or owed.
-- **By prayer**: the same grid for a single prayer.
-- **Weekly trend**: three lines, each a weekly share of tracked prayers: **on time** (ada), **made up** (missed
-  then made up, qada) and **Qiyam** (nights it was prayed), each with a dashed trend line and its overall percentage.
-- Tap a past day to correct it. Use the menu to **export** or **import** your history as CSV (import replaces
-  everything).
+- **By days**: one square per day, coloured from "all on time" to "all owed", so you can see your progress at a
+  glance.
+- **By prayer**: the same calendar for a single prayer.
+- **Weekly trend**: how often you prayed on time, made up missed prayers and prayed Qiyam, week by week.
+- Tap any past day to correct it.
 
-### Home-screen widgets
-Long-press the home screen → Widgets → Prayer Tracker:
-- **Ada**: today's prayers with their times; tap to tick.
-- **Qada**: one button per prayer that works like the Ada buttons: unticked at the start of each prayer day.
-  A tap makes up the newest missed one and ticks the button for today; a second tap the same day undoes it.
+### Widgets
+Long-press your home screen, choose **Widgets**, then **Prayer Tracker**:
+- **Ada**: today's prayers with their times. Tap one to tick it.
+- **Qada**: one button per prayer. Tap to make up a missed one; tap again the same day to undo.
 - **Ada and Qada**: both together, plus the next prayer and its time.
 
-### Privacy
-History and settings stay on the phone. There is no account, no server of our own and no analytics.
+### Backup and moving to a new phone
+In **History**, open the menu and choose **Export history** to save a file. On the new phone, choose
+**Import history** and pick that file. Importing replaces whatever history is on that phone.
 
-## Development
+### Updating from version 1.x
+Version 2.0 installs over 1.x and keeps your prayer history. You'll go through the setup once more; choose **Skip**
+at starting qada to keep your old count. Add your home-screen widgets again afterwards.
 
-React Native with Expo (SDK 58, TypeScript). Architecture notes and project rules are in [CLAUDE.md](CLAUDE.md).
-The `android/` folder is generated (`npx expo prebuild`), never edited by hand.
+## Privacy
 
-```bash
-npm ci
-npm test                    # unit and screen tests
-npm run typecheck
-npx expo run:android        # dev build on a device or emulator (needs the Android SDK)
-```
+Your history and settings never leave your phone. To look up prayer times, the app sends only your rounded
+location (to about 1 km) or your city name to the [Aladhan](https://aladhan.com) prayer-times service.
 
-### Updating from the Flutter app (1.x)
+---
 
-2.0 keeps the package name and signing key, so it installs over 1.x. On first start it copies the 1.x history
-(prayers, made-up qada, menstruation days, cached times). Settings are not carried over: setup runs again
-(choose **Skip** at starting qada to keep the copied history). Home-screen widgets have to be added again.
-
-## Releasing
-
-CI (`.gitlab-ci.yml`) builds only for `v*` tags, to save shared-runner minutes. For a test APK from a branch, use
-**Build → Pipelines → Run pipeline**. A release is made from a tag:
-
-1. Bump `version` and `android.versionCode` in `app.json` (the code must grow every release) and add a
-   `## [2.1.0] - YYYY-MM-DD` section to [CHANGELOG.md](CHANGELOG.md).
-2. Merge to `main`, then create the tag `v2.1.0` on `main` (**Code → Tags → New tag**).
-3. The tag pipeline runs the typecheck and the tests, builds the APK with the release key, uploads it to the package
-   registry and creates the GitLab release with that CHANGELOG section as its notes.
-
-### GitHub Actions
-
-`.github/workflows/android.yml` runs the typecheck and the full test suite on every pull request (no APK). Every
-merge to `main` also builds the APK and publishes a GitHub release with it (**Releases** on the repo page), tagged
-`v<app.json version>`, or `v<version>-<run number>` if that tag already exists. Its notes are that version's
-CHANGELOG section, else GitHub's generated notes. Without the signing secrets the APK is debug-signed and the
-release is marked pre-release: fine for testing, but it will not install over a release-signed app. Bump `version`
-and `android.versionCode` in `app.json` to get a clean `vX.Y.Z` tag. **Actions → Android → Run workflow** builds an
-APK artifact without releasing. Plain branch pushes run nothing. Add the same four values as below under
-**Settings → Secrets and variables → Actions → New repository secret**.
-
-### Release signing key
-
-Android only installs an update over an existing app if both are signed with the **same key**, so the key is
-made once and kept forever. Losing it means users must uninstall (and lose data unless exported) to update.
-
-Create it once, on your own computer (needs a JDK for `keytool`):
-
-```bash
-keytool -genkeypair -v -keystore prayer-release.jks -alias prayer -keyalg RSA -keysize 4096 -validity 10000
-```
-
-It asks for a keystore password and your name/organisation. Use the same password when it asks for the key
-password. Then turn the file into one line of text:
-
-```bash
-base64 -w0 prayer-release.jks > prayer-release.jks.b64     # macOS: base64 -i prayer-release.jks -o prayer-release.jks.b64
-```
-
-Add four variables in GitLab under **Settings → CI/CD → Variables** (Visibility: **Masked**; tick **Protected**
-only if `v*` tags are protected under Settings → Repository → Protected tags):
-
-| Variable | Value |
-| --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | contents of `prayer-release.jks.b64` |
-| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
-| `ANDROID_KEY_ALIAS` | `prayer` |
-| `ANDROID_KEY_PASSWORD` | the key password (same as the keystore password) |
-
-Keep `prayer-release.jks` and its password in a password manager or another safe place outside the repository.
-Never commit them.
+Building the app yourself? See [DEVELOPMENT.md](DEVELOPMENT.md).
