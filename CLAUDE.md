@@ -54,4 +54,5 @@ run only the tests for what changed; run the full suite once, right before each 
 - CI: GitHub Actions `.github/workflows/android.yml` (PRs: checks only; merge to main: APK + GitHub release tagged v<app.json version>, or -<run> if taken; manual run: APK artifact).
 - Git: the GitLab remote is the private repo `sardor-soib/prayer-tracker` (real home; CI and releases); the owner
   merges to main. GitHub `sardor-soib/Prayer-tracker` is a copy.
+- `README.md` is for app users (features, install); build, CI and release notes live in `DEVELOPMENT.md`.
 - `design-system/` holds the visual reference (tokens in `src/ui/theme.ts` follow it).
