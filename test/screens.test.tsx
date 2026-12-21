@@ -61,3 +61,20 @@ test('Settings and setup render', async () => {
   await mount(await env(false), <SetupFlow />);
   expect(screen.getByText('Welcome')).toBeTruthy();
 });
+
+test('a times change made while a refresh is in flight still forces the rerun', async () => {
+  const e = await env();
+  const forced: boolean[] = [];
+  jest.spyOn(e.times, 'refresh').mockImplementation(async (_d, force) => {
+    forced.push(!!force);
+    await Promise.resolve(); // the chain is now in flight
+    if (forced.length === 1) {
+      e.timesChanged(); // second settings change lands mid-fetch
+      void e.run();
+    }
+    return true;
+  });
+  e.timesChanged();
+  await e.run();
+  expect(forced).toEqual([true, true]);
+});

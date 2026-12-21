@@ -23,24 +23,26 @@ function wrap(c: SQLite.SQLiteDatabase, root: SQLite.SQLiteDatabase): Db {
 
 export async function openSqlite(name = 'tracker.db'): Promise<Db> {
   const root = await SQLite.openDatabaseAsync(name);
-  await root.execAsync('PRAGMA journal_mode = WAL');
+  await root.execAsync('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000');
   return wrap(root, root);
 }
 
-/** The Flutter app kept tracker.db in the app's databases folder; copy its history once. Never throws. */
-export async function importLegacyFile(db: Db, s: Settings) {
+/** The Flutter app kept tracker.db in the app's databases folder; copy its history once. Never throws; false = retry later. */
+export async function importLegacyFile(db: Db, s: Settings): Promise<boolean> {
   try {
     const base = String(SQLite.defaultDatabaseDirectory).replace(/^file:\/\//, '');
-    if (!/files\/SQLite\/?$/.test(base)) return; // not Android's layout
+    if (!/files\/SQLite\/?$/.test(base)) return true; // not Android's layout
     const dir = base.replace(/files\/SQLite\/?$/, 'databases');
-    if (!new File(`file://${dir}/tracker.db`).exists) return;
+    if (!new File(`file://${dir}/tracker.db`).exists) return true;
     const old = await SQLite.openDatabaseAsync('tracker.db', {}, dir);
     try {
       await importLegacy(db, wrap(old, old), s);
     } finally {
       await old.closeAsync();
     }
+    return true;
   } catch (e) {
     console.warn('legacy import failed', (e as Error)?.name);
+    return false;
   }
 }

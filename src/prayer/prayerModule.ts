@@ -66,7 +66,6 @@ export class PrayerModule implements TrackerModule {
       this.id,
       generateHistory(kept, first, prayingStart),
       [...items],
-      await this.prayerDay(now),
     );
   }
 }

@@ -78,4 +78,6 @@ test('reminders reschedule only when days, times or language change', async () =
   expect([scheduled, cancels]).toEqual([3, 1]); // unchanged: skipped
   await scheduleReminders(s, times, n, translator('ru'), now);
   expect([scheduled, cancels]).toEqual([6, 2]); // new language: rescheduled
+  await scheduleReminders(s, times, n, translator('ru'), now, true);
+  expect([scheduled, cancels]).toEqual([9, 3]); // new process after a force stop: rescheduled
 });

@@ -137,6 +137,8 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
   const env = await openEnv();
   const name = props.widgetInfo.widgetName as Name;
   if (props.widgetAction === 'WIDGET_DELETED') return;
+  // The periodic update is the only wake-up without opening the app: close days and keep reminders scheduled.
+  if (props.widgetAction === 'WIDGET_UPDATE') await env.run();
   if (props.widgetAction === 'WIDGET_CLICK' && props.clickAction && props.clickActionData) {
     const { item, day } = props.clickActionData as { item: string; day: string };
     try {

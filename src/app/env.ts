@@ -23,6 +23,7 @@ export class Env {
   private listeners = new Set<() => void>();
   private inFlight: Promise<void> | null = null;
   private again = false;
+  private booted = false;
 
   constructor(
     readonly db: Db,
@@ -88,13 +89,16 @@ export class Env {
     return (this.inFlight = (async () => {
       do {
         this.again = false;
-        const ok = await this.times.refresh(this.clock(), this.force);
-        if (ok) this.force = false; // a failed forced refresh keeps the old cache and retries next chain
+        const force = this.force;
+        this.force = false; // a timesChanged() during the fetch sets it again for the queued rerun
+        const ok = await this.times.refresh(this.clock(), force);
+        if (!ok && force) this.force = true; // a failed forced refresh keeps the old cache and retries next chain
         this.timesOk = ok;
         this.phone = getLocales().map((l) => l.languageCode); // the phone language may have changed meanwhile
         try {
           await runDayCheck(this.clock(), [this.prayer], this.repo, this.settings);
-          await scheduleReminders(this.settings, this.times.forDate, notifier(this.t('reminderChannel')), this.t, this.clock());
+          await scheduleReminders(this.settings, this.times.forDate, notifier(this.t('reminderChannel')), this.t, this.clock(), !this.booted);
+          this.booted = true;
           await syncWidgets(this);
         } catch (e) {
           console.warn('start work failed', (e as Error)?.name);
@@ -113,10 +117,11 @@ export function openEnv(): Promise<Env> {
     const db = await openSqlite();
     await migrate(db);
     const settings = await Settings.load(db);
-    if (!settings.has('legacyChecked')) {
-      await importLegacyFile(db, settings);
-      await settings.setLegacyChecked();
-    }
+    // A failed copy is retried on the next start rather than lost.
+    if (!settings.has('legacyChecked') && (await importLegacyFile(db, settings))) await settings.setLegacyChecked();
     return new Env(db, settings);
-  })());
+  })().catch((e) => {
+    env = null; // retry on the next call instead of failing forever
+    throw e;
+  }));
 }

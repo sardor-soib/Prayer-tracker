@@ -29,7 +29,7 @@ export function HistoryScreen() {
     const today = await m.prayerDay(env.clock());
     const to = addDays(addDays(today, 7 - isoWeekday(parseYmd(today))), -DAYS * page);
     const from = addDays(to, -(DAYS - 1));
-    const boxes = await m.repo.range(m.id, from, to);
+    const boxes = await m.repo.range(m.id, from, to, true);
     return {
       today,
       from,

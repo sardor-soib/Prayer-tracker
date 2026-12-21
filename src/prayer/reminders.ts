@@ -31,6 +31,7 @@ export async function scheduleReminders(
   n: Notifier,
   t: T,
   now: Date,
+  force = false,
 ) {
   try {
     if (!s.reminders) {
@@ -46,8 +47,8 @@ export async function scheduleReminders(
     }
     // Same days, times and language as last time: what is scheduled is still right, so skip the reschedule.
     const sig = JSON.stringify([t.lang, days.map((d) => FARD.map((i) => timeOf(d, i)!.getTime()))]);
-    // A force stop clears alarms, so an empty schedule always reschedules.
-    if (sig === s.remindersSig && (await n.pending()) > 0) return;
+    // A force stop clears the alarms but not the stored list, so a new process (force) always reschedules.
+    if (!force && sig === s.remindersSig && (await n.pending()) > 0) return;
     await n.cancelAll();
     const plan = reminderPlan(days, now);
     if (!plan.length) return;

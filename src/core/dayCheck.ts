@@ -23,3 +23,16 @@ export async function runDayCheck(now: Date, mods: TrackerModule[], repo: BoxRep
     }
   }
 }
+
+/**
+ * After an import replaced history: firstDay becomes the file's first real day (so a starting-qada redo ends
+ * before it), and imported days the day check already passed are closed now, since it never revisits them.
+ */
+export async function settleImport(mods: TrackerModule[], repo: BoxRepo, s: Settings) {
+  for (const m of mods) {
+    const first = await repo.firstReal(m.id);
+    if (first) await s.setFirstDay(first);
+    const last = s.lastChecked(m.id);
+    if (last) for (const d of await repo.unclosedDates(m.id, [...m.qadaItems(s)], last)) await m.closeDay(d, repo, s);
+  }
+}

@@ -63,12 +63,16 @@ export default function App() {
   const dark = useColorScheme() === 'dark';
 
   useEffect(() => {
-    openEnv().then((e) => {
-      setEnv(e);
-      void e.run();
-    });
+    const open = () =>
+      openEnv()
+        .then((e) => {
+          setEnv(e);
+          return e.run();
+        })
+        .catch((e) => console.warn('open failed', (e as Error)?.name)); // retried on the next resume
+    void open();
     // Each return to the app: refresh times, close finished days, reschedule, resync widgets.
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && openEnv().then((e) => e.run()));
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && void open());
     return () => sub.remove();
   }, []);
 

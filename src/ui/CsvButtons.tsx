@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { exportHistory, pickHistory } from '../app/csvFiles';
 import { Box } from '../core/box';
+import { settleImport } from '../core/dayCheck';
 import { useEnv } from './ctx';
 import { Confirm, ListRow, toast, Txt } from './kit';
 
@@ -22,7 +23,8 @@ export function CsvRows() {
     setPending(null);
     if (!yes) return;
     try {
-      await env.wrote(env.repo.replaceAll(p.boxes, p.menstrual));
+      await env.repo.replaceAll(p.boxes, p.menstrual);
+      await env.wrote(settleImport([env.prayer], env.repo, env.settings));
     } catch {
       return toast(t('importInvalid')); // rolled back; old history is intact
     }
