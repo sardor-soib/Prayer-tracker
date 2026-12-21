@@ -51,7 +51,7 @@ run only the tests for what changed; run the full suite once, right before each 
   `useSyncExternalStore` over `Env`, and react-native-svg for charts.
 
 ## Workflow
-- CI: GitHub Actions `.github/workflows/android.yml` (PRs: checks only; merge to main or manual run: checks + APK artifact; `v*` tag: GitHub release).
+- CI: GitHub Actions `.github/workflows/android.yml` (PRs: checks only; merge to main: APK + GitHub release tagged v<app.json version>, or -<run> if taken; manual run: APK artifact).
 - Git: the GitLab remote is the private repo `sardor-soib/prayer-tracker` (real home; CI and releases); the owner
   merges to main. GitHub `sardor-soib/Prayer-tracker` is a copy.
 - `design-system/` holds the visual reference (tokens in `src/ui/theme.ts` follow it).
