@@ -85,6 +85,15 @@ CI (`.gitlab-ci.yml`) builds only for `v*` tags, to save shared-runner minutes. 
 3. The tag pipeline runs the typecheck and the tests, builds the APK with the release key, uploads it to the package
    registry and creates the GitLab release with that CHANGELOG section as its notes.
 
+### GitHub Actions
+
+`.github/workflows/android.yml` runs the typecheck and the full test suite on every pull request. A merge to `main`
+(or **Actions → Android → Run workflow** on any branch) also builds a release APK you can download from the run's
+**Artifacts** (`prayer-tracker-apk-N`, a zip holding the APK). Plain branch pushes run nothing. Without the signing secrets the APK is debug-signed: fine for testing, but it will not install over a
+release-signed app. Pushing a `v*` tag (matching `app.json`) builds with the release key and creates a GitHub
+release with that CHANGELOG section as its notes. Add the same four values as below under **Settings → Secrets and
+variables → Actions → New repository secret**.
+
 ### Release signing key
 
 Android only installs an update over an existing app if both are signed with the **same key**, so the key is
