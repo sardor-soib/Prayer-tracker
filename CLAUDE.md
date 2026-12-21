@@ -18,7 +18,9 @@ npx expo prebuild --platform android       # generates android/ (gitignored); CI
 ```
 Add packages with `EXPO_OFFLINE=1 npx expo install <pkg>` (SDK-matched versions; api.expo.dev is blocked in the
 cloud env). Project rule: before any APK build, typecheck and the full suite must pass. Owner rule: while working,
-run only the tests for what changed; run the full suite once, right before each commit.
+run only the tests for what changed; run the full suite once, right before each commit, and confirm it passes
+before every push. Before each commit, also review the change with the installed review skills (code-review,
+ponytail-review, security-review; the UX audit for UI changes) and fix what they find.
 
 ## Architecture
 - `src/core` (module-agnostic, pure TS, unit-tested): `db.ts` (`Db` interface: run/all/tx; `migrate` with
