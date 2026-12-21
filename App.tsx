@@ -4,7 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { AppState, Pressable, useColorScheme, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Env, openEnv } from './src/app/env';
 import { EnvContext, useColors, useEnv } from './src/ui/ctx';
 import { HistoryScreen } from './src/ui/HistoryScreen';
@@ -23,8 +23,13 @@ Notifications.setNotificationHandler({
 function Shell() {
   const env = useEnv();
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState(0);
-  if (!env.settings.setupDone) return <SetupFlow />;
+  if (!env.settings.setupDone) return (
+    <View style={{ flex: 1, paddingBottom: insets.bottom }}>
+      <SetupFlow />
+    </View>
+  );
   const tabs: [string, IconName][] = [
     [env.t('tabToday'), 'check-circle-outline'],
     [env.t('tabHistory'), 'grid-view'],
@@ -33,7 +38,8 @@ function Shell() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>{[<TodayScreen />, <HistoryScreen />, <SettingsScreen />][tab]}</View>
-      <View accessibilityRole="tablist" style={{ flexDirection: 'row', height: 80, backgroundColor: c.card }}>
+      {/* The app draws behind the phone's navigation buttons (edge to edge), so the bar sits above them. */}
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', height: 80 + insets.bottom, paddingBottom: insets.bottom, backgroundColor: c.card }}>
         {tabs.map(([label, icon], i) => (
           <Pressable
             key={label}
