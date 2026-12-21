@@ -2,7 +2,7 @@ import { getLocales } from 'expo-localization';
 import { BoxRepo } from '../core/boxRepo';
 import { Db, migrate } from '../core/db';
 import { runDayCheck } from '../core/dayCheck';
-import { resolveLang, translator } from '../core/i18n';
+import { resolveLang, T, translator } from '../core/i18n';
 import { Settings } from '../core/settings';
 import { PrayerModule } from '../prayer/prayerModule';
 import { scheduleReminders } from '../prayer/reminders';
@@ -35,8 +35,14 @@ export class Env {
     settings.subscribe(() => this.bump());
   }
 
-  get t() {
-    return translator(resolveLang(this.settings.locale, getLocales().map((l) => l.languageCode)));
+  private phone = getLocales().map((l) => l.languageCode);
+  private tr?: T;
+
+  /** Translator for the chosen (else phone) language, cached: screens read it on every render. */
+  get t(): T {
+    const lang = resolveLang(this.settings.locale, this.phone);
+    if (this.tr?.lang !== lang) this.tr = translator(lang);
+    return this.tr;
   }
 
   subscribe = (f: () => void) => {
@@ -58,8 +64,15 @@ export class Env {
   async wrote<T>(p: Promise<T>): Promise<T> {
     const r = await p;
     this.bump();
-    void syncWidgets(this);
+    this.syncSoon();
     return r;
+  }
+
+  private syncTimer?: ReturnType<typeof setTimeout>;
+  /** Widgets redraw once taps settle, so their queries never compete with the screen's reload. */
+  syncSoon() {
+    clearTimeout(this.syncTimer);
+    this.syncTimer = setTimeout(() => void syncWidgets(this), 700);
   }
 
   /**
@@ -78,6 +91,7 @@ export class Env {
         const ok = await this.times.refresh(this.clock(), this.force);
         if (ok) this.force = false; // a failed forced refresh keeps the old cache and retries next chain
         this.timesOk = ok;
+        this.phone = getLocales().map((l) => l.languageCode); // the phone language may have changed meanwhile
         try {
           await runDayCheck(this.clock(), [this.prayer], this.repo, this.settings);
           await scheduleReminders(this.settings, this.times.forDate, notifier(this.t('reminderChannel')), this.t, this.clock());

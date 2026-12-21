@@ -2,14 +2,14 @@
   "expo": {
     "name": "Prayer Tracker",
     "slug": "prayer-tracker",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "prayertracker",
     "android": {
       "package": "uz.prayertracker.prayer_tracker",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#0F7A63",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -36,6 +36,18 @@
       "supportsTablet": true
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F7A63",
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 160,
+          "dark": {
+            "backgroundColor": "#0F7A63",
+            "image": "./assets/android-icon-foreground.png"
+          }
+        }
+      ],
       "expo-sqlite",
       "expo-sharing",
       "expo-localization",
@@ -104,6 +116,7 @@
       ],
       "./plugins/withReleaseSigning",
       "expo-asset"
-    ]
+    ],
+    "backgroundColor": "#EEF3F1"
   }
 }

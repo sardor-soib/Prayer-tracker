@@ -32,8 +32,9 @@ run only the tests for what changed; run the full suite once, right before each 
   headless `widgetTaskHandler`, registered in `index.ts`).
 - `src/app` (platform seams): `sqlite.ts` (expo-sqlite `Db`, legacy file import), `env.ts` (`Env`: db, repo,
   settings, times, prayer; `run()` = serialized start chain: times refresh -> day check -> reminders -> widgets;
-  `wrote()` = bump + widget sync after a write; `openEnv()` singleton shared by app and widget task),
+  `wrote()` = bump after a write, widget sync debounced (`syncSoon`); reminders reschedule only when `remindersSig` changes; `openEnv()` singleton shared by app and widget task),
   `notifier.ts`, `locator.ts`, `csvFiles.ts`, `time.ts`.
+- Speed: bulk writes go through `insertBoxes` (multi-row INSERT); the History grid is `DayGrid` (a few grouped paths), memoized.
 - `src/ui`: screens (`TodayScreen`, `HistoryScreen` + `TrendGraph` + `EditDaySheet`, `SettingsScreen`,
   `SetupFlow`, `IntroScreen`, `StartingQadaForm`, `prayerSettings`), `kit.tsx` (Txt, Card, Btn, ListRow,
   SwitchRow, Segmented, Field, Sheet, Picker, Confirm, toast), `theme.ts` (the only place raw colours live),

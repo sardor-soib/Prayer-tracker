@@ -5,13 +5,13 @@ import { Line, linearTrend } from '../core/history';
 import { useColors } from './ctx';
 import { Txt } from './kit';
 
-const H = 120;
+const H = 96;
 
 /**
  * Weekly shares (0-100%) as one line per series (ada, qada, qiyam), each with a dashed least-squares trend line.
  * null weeks break a line; a lone week still shows as a dot.
  */
-export function TrendGraph({ lines, colors, labels }: { lines: Line[]; colors: Record<Line['key'], string>; labels: Record<Line['key'], string> }) {
+export function TrendGraph({ lines, colors, labels, note }: { lines: Line[]; colors: Record<Line['key'], string>; labels: Record<Line['key'], string>; note: string }) {
   const c = useColors();
   const [w, setW] = useState(0);
   const n = Math.max(0, ...lines.map((l) => l.series.length));
@@ -61,13 +61,21 @@ export function TrendGraph({ lines, colors, labels }: { lines: Line[]; colors: R
           </Svg>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6, marginTop: 10 }}>
         {lines.map((l) => (
           <View key={l.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ width: 16, height: 3, borderRadius: 2, backgroundColor: colors[l.key] }} />
             <Txt v="small">{labels[l.key]}</Txt>
           </View>
         ))}
+        {lines.length ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Svg width={16} height={3}>
+              <SvgLine x1={0} x2={16} y1={1.5} y2={1.5} stroke={c.onSurfaceVariant} strokeWidth={1.5} strokeDasharray="4,3" />
+            </Svg>
+            <Txt v="small" muted>{note}</Txt>
+          </View>
+        ) : null}
       </View>
     </View>
   );

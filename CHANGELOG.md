@@ -3,7 +3,18 @@
 All notable changes to Prayer Tracker. Versions follow `version` in `app.json`; the release pipeline
 publishes the section whose heading matches the tag (`v1.0.0` → `## [1.0.0]`).
 
-## [2.0.0] - Unreleased
+## [2.0.1] - 2026-12-21
+
+### Fixed
+- **Faster**: ticks show at once, reminders are only rescheduled when prayer times or the language change,
+  History draws its grid in one pass, and starting qada and CSV import save in batches.
+- **Widgets**: tapping anywhere outside a button opens the app again; buttons fill the width and are as big as
+  in 1.x; the background is slightly see-through again.
+- **First open**: the splash screen stays until the app is ready, instead of a black screen.
+- **Today**: the qada buttons sit in two rows of three on every screen width.
+- **History**: a more compact layout, so it needs less scrolling.
+
+## [2.0.0] - 2026-12-21
 
 Rebuilt with React Native and Expo. Updating from 1.x keeps your history (settings are set up again).
 

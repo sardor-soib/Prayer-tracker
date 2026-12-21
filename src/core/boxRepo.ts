@@ -6,6 +6,17 @@ const toBox = (r: Row): Box => ({ ...r, generated: r.generated === 1 });
 const nowIso = () => new Date().toISOString();
 const qs = (n: number) => Array(n).fill('?').join(',');
 
+/** Inserts boxes in multi-row statements: one bridge call per 200 rows instead of one per row. */
+export async function insertBoxes(t: Db, boxes: Box[], verb = 'INSERT') {
+  for (let i = 0; i < boxes.length; i += 200) {
+    const part = boxes.slice(i, i + 200);
+    await t.run(
+      `${verb} INTO box(module,item,date,state,generated) VALUES ${part.map(() => '(?,?,?,?,?)').join(',')}`,
+      part.flatMap((x) => [x.module, x.item, x.date, x.state, x.generated ? 1 : 0]),
+    );
+  }
+}
+
 /** All reads and writes of history boxes. Qada counts are derived here, never stored. */
 export class BoxRepo {
   constructor(readonly db: Db) {}
@@ -172,15 +183,7 @@ export class BoxRepo {
         args,
       );
       await t.run(`DELETE FROM box WHERE module=? AND generated=1${only('item')}`, args);
-      for (const x of boxes) {
-        await t.run('INSERT OR IGNORE INTO box(module,item,date,state,generated) VALUES(?,?,?,?,?)', [
-          x.module,
-          x.item,
-          x.date,
-          x.state,
-          x.generated ? 1 : 0,
-        ]);
-      }
+      await insertBoxes(t, boxes, 'INSERT OR IGNORE');
       await t.run(
         `UPDATE box SET state='menstrual' WHERE module=? AND generated=1 AND state='owed'
          AND date IN (SELECT date FROM day WHERE menstrual=1)${only('item')}`,
@@ -212,15 +215,7 @@ export class BoxRepo {
       await t.run('DELETE FROM box');
       await t.run('DELETE FROM qada_log');
       await t.run('DELETE FROM day');
-      for (const x of boxes) {
-        await t.run('INSERT INTO box(module,item,date,state,generated) VALUES(?,?,?,?,?)', [
-          x.module,
-          x.item,
-          x.date,
-          x.state,
-          x.generated ? 1 : 0,
-        ]);
-      }
+      await insertBoxes(t, boxes);
       for (const d of menstrual) await t.run('INSERT INTO day(date, menstrual) VALUES(?,1)', [d]);
     });
   }

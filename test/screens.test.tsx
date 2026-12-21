@@ -11,7 +11,7 @@ import { memDb } from './memDb';
 
 jest.mock('../src/app/sqlite', () => ({}));
 jest.mock('../src/app/notifier', () => ({
-  notifier: () => ({ cancelAll: async () => {}, requestPermission: async () => true, schedule: async () => {} }),
+  notifier: () => ({ cancelAll: async () => {}, pending: async () => 0, requestPermission: async () => true, schedule: async () => {} }),
   notificationsEnabled: async () => true,
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));

@@ -61,3 +61,21 @@ test('i18n', () => {
   expect(t('qadaLeft', { n: 3 })).toBe('3 left');
   expect(headerDate(t, '2026-12-21')).toBe('Monday, 21 December');
 });
+
+test('reminders reschedule only when days, times or language change', async () => {
+  const { memDb } = require('./memDb');
+  const { Settings } = require('../src/core/settings');
+  const { scheduleReminders } = require('../src/prayer/reminders');
+  const s = await Settings.load(await memDb());
+  let scheduled = 0;
+  let cancels = 0;
+  const n = { cancelAll: async () => void cancels++, pending: async () => scheduled, requestPermission: async () => true, schedule: async () => void scheduled++ };
+  const times = async (d: string) => (d === '2026-12-21' ? day(6) : null);
+  const now = new Date(2026, 11, 21, 13);
+  await scheduleReminders(s, times, n, translator('en'), now);
+  expect([scheduled, cancels]).toEqual([3, 1]);
+  await scheduleReminders(s, times, n, translator('en'), now);
+  expect([scheduled, cancels]).toEqual([3, 1]); // unchanged: skipped
+  await scheduleReminders(s, times, n, translator('ru'), now);
+  expect([scheduled, cancels]).toEqual([6, 2]); // new language: rescheduled
+});

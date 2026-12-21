@@ -45,6 +45,9 @@ export class Settings {
   setReminders = (v: boolean) => this.set('reminders', v);
   get remindersAsked() { return this.get('remindersAsked', false); }
   setRemindersAsked = (v: boolean) => this.set('remindersAsked', v);
+  /** What reminders were last scheduled for (days, times, language). */
+  get remindersSig() { return this.opt<string>('remindersSig'); }
+  setRemindersSig = (v: string | undefined) => this.set('remindersSig', v, false);
   get method() { return this.opt<number>('method'); }
   setMethod = (v: number | undefined) => this.set('method', v);
   /** Custom method (Aladhan 99) angles; MWL-like defaults. */
