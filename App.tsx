@@ -1,0 +1,90 @@
+import { useFonts } from 'expo-font';
+import * as Notifications from 'expo-notifications';
+import { StatusBar } from 'expo-status-bar';
+import React, { useEffect, useState } from 'react';
+import { AppState, Pressable, useColorScheme, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Env, openEnv } from './src/app/env';
+import { EnvContext, useColors, useEnv } from './src/ui/ctx';
+import { HistoryScreen } from './src/ui/HistoryScreen';
+import { Icon, IconName, ToastHost, Txt } from './src/ui/kit';
+import { SettingsScreen } from './src/ui/SettingsScreen';
+import { SetupFlow } from './src/ui/SetupFlow';
+import { TodayScreen } from './src/ui/TodayScreen';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+});
+
+function Shell() {
+  const env = useEnv();
+  const c = useColors();
+  const [tab, setTab] = useState(0);
+  if (!env.settings.setupDone) return <SetupFlow />;
+  const tabs: [string, IconName][] = [
+    [env.t('tabToday'), 'check-circle-outline'],
+    [env.t('tabHistory'), 'grid-view'],
+    [env.t('tabSettings'), 'settings'],
+  ];
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{[<TodayScreen />, <HistoryScreen />, <SettingsScreen />][tab]}</View>
+      <View accessibilityRole="tablist" style={{ flexDirection: 'row', height: 80, backgroundColor: c.card }}>
+        {tabs.map(([label, icon], i) => (
+          <Pressable
+            key={label}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: i === tab }}
+            onPress={() => setTab(i)}
+            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}
+          >
+            <View style={{ paddingHorizontal: 20, paddingVertical: 4, borderRadius: 4, backgroundColor: i === tab ? c.secondaryContainer : undefined }}>
+              <Icon name={icon} color={i === tab ? c.onSecondaryContainer : c.onSurfaceVariant} />
+            </View>
+            <Txt v="small" color={i === tab ? c.onSurface : c.onSurfaceVariant}>{label}</Txt>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export default function App() {
+  const [env, setEnv] = useState<Env | null>(null);
+  const [fonts] = useFonts({
+    'Rubik-Regular': require('./assets/fonts/Rubik-Regular.ttf'),
+    'Rubik-Medium': require('./assets/fonts/Rubik-Medium.ttf'),
+    'Rubik-SemiBold': require('./assets/fonts/Rubik-SemiBold.ttf'),
+  });
+  const dark = useColorScheme() === 'dark';
+
+  useEffect(() => {
+    openEnv().then((e) => {
+      setEnv(e);
+      void e.run();
+    });
+    // Each return to the app: refresh times, close finished days, reschedule, resync widgets.
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && openEnv().then((e) => e.run()));
+    return () => sub.remove();
+  }, []);
+
+  if (!env || !fonts) return null;
+  return (
+    <EnvContext.Provider value={env}>
+      <SafeAreaProvider>
+        <Root dark={dark} />
+      </SafeAreaProvider>
+    </EnvContext.Provider>
+  );
+}
+
+function Root({ dark }: { dark: boolean }) {
+  const c = useColors();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.surface }} edges={['top', 'left', 'right']}>
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <Shell />
+      <ToastHost />
+    </SafeAreaView>
+  );
+}

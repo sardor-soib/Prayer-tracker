@@ -1,0 +1,108 @@
+import { getLocales } from 'expo-localization';
+import { BoxRepo } from '../core/boxRepo';
+import { Db, migrate } from '../core/db';
+import { runDayCheck } from '../core/dayCheck';
+import { resolveLang, translator } from '../core/i18n';
+import { Settings } from '../core/settings';
+import { PrayerModule } from '../prayer/prayerModule';
+import { scheduleReminders } from '../prayer/reminders';
+import { TimesRepo } from '../prayer/times';
+import { syncWidgets } from '../prayer/widget';
+import { notifier } from './notifier';
+import { importLegacyFile, openSqlite } from './sqlite';
+
+/** Everything the app and the widget task share. Opened once per JS runtime. */
+export class Env {
+  readonly repo: BoxRepo;
+  readonly times: TimesRepo;
+  readonly prayer: PrayerModule;
+  /** Bumped after each start chain and each write, so screens reload. */
+  version = 0;
+  timesOk = true;
+  private force = false;
+  private listeners = new Set<() => void>();
+  private inFlight: Promise<void> | null = null;
+  private again = false;
+
+  constructor(
+    readonly db: Db,
+    readonly settings: Settings,
+    readonly clock: () => Date = () => new Date(),
+  ) {
+    this.repo = new BoxRepo(db);
+    this.times = new TimesRepo(db, settings);
+    this.prayer = new PrayerModule(this.repo, settings, this.times.forDate);
+    settings.subscribe(() => this.bump());
+  }
+
+  get t() {
+    return translator(resolveLang(this.settings.locale, getLocales().map((l) => l.languageCode)));
+  }
+
+  subscribe = (f: () => void) => {
+    this.listeners.add(f);
+    return () => void this.listeners.delete(f);
+  };
+
+  bump() {
+    this.version++;
+    this.listeners.forEach((f) => f());
+  }
+
+  /** Location, method or school changed: the next chain refetches times. */
+  timesChanged() {
+    this.force = true;
+  }
+
+  /** After a write from a screen: reload screens and push the widgets. */
+  async wrote<T>(p: Promise<T>): Promise<T> {
+    const r = await p;
+    this.bump();
+    void syncWidgets(this);
+    return r;
+  }
+
+  /**
+   * Start/resume work as one serialized chain: times refresh, day check, reminders, widgets.
+   * A call during a run queues one rerun. No-op before setup. Never throws.
+   */
+  run(): Promise<void> {
+    if (!this.settings.setupDone) return Promise.resolve();
+    if (this.inFlight) {
+      this.again = true;
+      return this.inFlight;
+    }
+    return (this.inFlight = (async () => {
+      do {
+        this.again = false;
+        const ok = await this.times.refresh(this.clock(), this.force);
+        if (ok) this.force = false; // a failed forced refresh keeps the old cache and retries next chain
+        this.timesOk = ok;
+        try {
+          await runDayCheck(this.clock(), [this.prayer], this.repo, this.settings);
+          await scheduleReminders(this.settings, this.times.forDate, notifier(this.t('reminderChannel')), this.t, this.clock());
+          await syncWidgets(this);
+        } catch (e) {
+          console.warn('start work failed', (e as Error)?.name);
+        }
+      } while (this.again);
+      this.inFlight = null;
+      this.bump();
+    })());
+  }
+}
+
+let env: Promise<Env> | null = null;
+
+export function openEnv(): Promise<Env> {
+  return (env ??= (async () => {
+    const db = await openSqlite();
+    await migrate(db);
+    const settings = await Settings.load(db);
+    if (!settings.has('legacyChecked')) {
+      await importLegacyFile(db, settings);
+      await settings.setLegacyChecked();
+    }
+    return new Env(db, settings);
+  })());
+}

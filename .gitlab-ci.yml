@@ -1,35 +1,28 @@
 # Builds the Android APK only for v* tags (saves shared-runner minutes; dev/main are tested before each push).
-# A manual "Run pipeline" on any branch also builds. Project rule: analyze and the full suite pass before the build.
-# A v* tag (e.g. v1.0.0, matching pubspec's version) builds the APK with the release key, uploads it to the
+# A manual "Run pipeline" on any branch also builds. Project rule: typecheck and the full suite pass before the build.
+# A v* tag (e.g. v2.0.0, matching app.json's version) builds the APK with the release key, uploads it to the
 # package registry and creates a GitLab release whose notes are that version's CHANGELOG.md section.
-# Flutter is pinned by git tag (no prebuilt 3.50.1 image exists); the Android SDK image accepts licenses,
-# so Gradle can fetch the missing platform 37 and the NDK itself.
-# Signing: ANDROID_KEYSTORE_BASE64 / _PASSWORD, ANDROID_KEY_ALIAS / _PASSWORD (masked CI variables, see README).
-# Without them a branch build is debug-signed; a tag build fails instead of releasing a debug-signed APK.
+# The image has Node, the Android SDK and the NDK. android/ is generated here by expo prebuild (never committed).
+# Signing: ANDROID_KEYSTORE_BASE64 / _PASSWORD, ANDROID_KEY_ALIAS / _PASSWORD (masked CI variables, see README);
+# plugins/withReleaseSigning.js reads them. Without them a branch build is debug-signed; a tag build fails instead.
 build-apk:
-  image: ghcr.io/cirruslabs/android-sdk:36-ndk
+  image: reactnativecommunity/react-native-android:latest
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d/
     - if: $CI_PIPELINE_SOURCE == "web"
   variables:
-    FLUTTER_VERSION: "3.50.1"
-    PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
+    npm_config_cache: "$CI_PROJECT_DIR/.npm-cache"
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+    EXPO_NO_TELEMETRY: "1"
   cache:
-    key: "flutter-$FLUTTER_VERSION"
-    paths: [.flutter, .pub-cache, .gradle-home]
+    key: "expo-$CI_COMMIT_REF_SLUG"
+    paths: [.npm-cache, .gradle-home]
   before_script:
-    - apt-get update -qq && apt-get install -y -qq libsqlite3-dev unzip xz-utils > /dev/null # sqflite ffi tests need libsqlite3
-    # shortcut: the GitLab connector stores text only, so the widget preview PNGs are base64 text on GitLab; upload the real PNGs in the web UI to drop this.
-    - for f in android/app/src/main/res/drawable-nodpi/*.png; do head -c4 "$f" | grep -q PNG || { base64 -d "$f" > "$f.tmp" && mv "$f.tmp" "$f"; }; done
-    - '[ -x .flutter/bin/flutter ] || git clone --depth 1 -b "$FLUTTER_VERSION" https://github.com/flutter/flutter.git .flutter'
-    - git config --global --add safe.directory "$CI_PROJECT_DIR/.flutter"
-    - export PATH="$CI_PROJECT_DIR/.flutter/bin:$PATH"
-    - flutter --version
-    - flutter pub get
+    - node --version
+    - npm ci
   script:
-    - flutter analyze
-    - flutter test
+    - npm run typecheck
+    - npm test
     - |
       if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
         echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$CI_PROJECT_DIR/release.jks"
@@ -37,17 +30,20 @@ build-apk:
       elif [ -n "$CI_COMMIT_TAG" ]; then
         echo "Release key variables are missing; refusing to publish a debug-signed release." && exit 1
       fi
-    - flutter build apk --release
+    - CI=1 npx expo prebuild --platform android --no-install
+    - (cd android && ./gradlew assembleRelease --no-daemon)
     - rm -f "$CI_PROJECT_DIR/release.jks"
+    - mkdir -p build && cp android/app/build/outputs/apk/release/app-release.apk build/app-release.apk
     - |
       if [ -n "$CI_COMMIT_TAG" ]; then
-        grep -q "^version: ${CI_COMMIT_TAG#v}+" pubspec.yaml || { echo "Tag $CI_COMMIT_TAG does not match pubspec version"; exit 1; }
-        curl --fail --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file build/app/outputs/flutter-apk/app-release.apk \
+        node -e "process.exit(require('./app.json').expo.version === process.argv[1] ? 0 : 1)" "${CI_COMMIT_TAG#v}" \
+          || { echo "Tag $CI_COMMIT_TAG does not match app.json version"; exit 1; }
+        curl --fail --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file build/app-release.apk \
           "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/prayer-tracker/$CI_COMMIT_TAG/prayer-tracker-$CI_COMMIT_TAG.apk"
       fi
   artifacts:
     name: "prayer-tracker-$CI_COMMIT_SHORT_SHA"
-    paths: [build/app/outputs/flutter-apk/app-release.apk]
+    paths: [build/app-release.apk]
     expire_in: 30 days
 
 release:

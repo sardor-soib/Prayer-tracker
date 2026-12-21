@@ -1,7 +1,17 @@
 # Changelog
 
-All notable changes to Prayer Tracker. Versions follow `version:` in `pubspec.yaml`; the release pipeline
+All notable changes to Prayer Tracker. Versions follow `version` in `app.json`; the release pipeline
 publishes the section whose heading matches the tag (`v1.0.0` → `## [1.0.0]`).
+
+## [2.0.0] - Unreleased
+
+Rebuilt with React Native and Expo. Updating from 1.x keeps your history (settings are set up again).
+
+### Changed
+- **Qada widget**: its buttons now work like the prayer buttons: each starts unticked every prayer day. A tap
+  makes up the newest missed prayer and ticks the button for today; a second tap the same day undoes it.
+- **History trend**: separate lines for prayers on time, made up and Qiyam, each with a dashed trend line.
+- **App icon**: the crescent and tick are centred inside the safe zone, so round launcher icons show them whole.
 
 ## [1.0.1] - 2026-12-05
 

@@ -41,14 +41,16 @@ Isha angles (10°–25°), for example to match a local authority's timetable. O
 ### History
 - **By days**: one square per day, coloured by how many obligatory prayers were on time, made up or owed.
 - **By prayer**: the same grid for a single prayer.
-- **On-time trend**: the weekly share of prayers prayed on time, with the overall percentage.
+- **Weekly trend**: three lines, each a weekly share of tracked prayers: **on time** (ada), **made up** (missed
+  then made up, qada) and **Qiyam** (nights it was prayed), each with a dashed trend line and its overall percentage.
 - Tap a past day to correct it. Use the menu to **export** or **import** your history as CSV (import replaces
   everything).
 
 ### Home-screen widgets
 Long-press the home screen → Widgets → Prayer Tracker:
 - **Ada**: today's prayers with their times; tap to tick.
-- **Qada**: one button per prayer; a tap marks the latest missed one as made up, a second tap undoes it.
+- **Qada**: one button per prayer that works like the Ada buttons: unticked at the start of each prayer day.
+  A tap makes up the newest missed one and ticks the button for today; a second tap the same day undoes it.
 - **Ada and Qada**: both together, plus the next prayer and its time.
 
 ### Privacy
@@ -56,24 +58,31 @@ History and settings stay on the phone. There is no account, no server of our ow
 
 ## Development
 
-Flutter 3.50.1 (Dart 3.14). Architecture notes and project rules are in [CLAUDE.md](CLAUDE.md).
+React Native with Expo (SDK 58, TypeScript). Architecture notes and project rules are in [CLAUDE.md](CLAUDE.md).
+The `android/` folder is generated (`npx expo prebuild`), never edited by hand.
 
 ```bash
-flutter pub get
-flutter analyze
-flutter test
-flutter build apk --release   # debug-signed unless the release key variables below are set
+npm ci
+npm test                    # unit and screen tests
+npm run typecheck
+npx expo run:android        # dev build on a device or emulator (needs the Android SDK)
 ```
+
+### Updating from the Flutter app (1.x)
+
+2.0 keeps the package name and signing key, so it installs over 1.x. On first start it copies the 1.x history
+(prayers, made-up qada, menstruation days, cached times). Settings are not carried over: setup runs again
+(choose **Skip** at starting qada to keep the copied history). Home-screen widgets have to be added again.
 
 ## Releasing
 
 CI (`.gitlab-ci.yml`) builds only for `v*` tags, to save shared-runner minutes. For a test APK from a branch, use
 **Build → Pipelines → Run pipeline**. A release is made from a tag:
 
-1. Bump `version:` in `pubspec.yaml` (e.g. `1.1.0+2`; the number after `+` must grow every release) and add a
-   `## [1.1.0] - YYYY-MM-DD` section to [CHANGELOG.md](CHANGELOG.md).
-2. Merge to `main`, then create the tag `v1.1.0` on `main` (**Code → Tags → New tag**).
-3. The tag pipeline runs analyze and the tests, builds the APK with the release key, uploads it to the package
+1. Bump `version` and `android.versionCode` in `app.json` (the code must grow every release) and add a
+   `## [2.1.0] - YYYY-MM-DD` section to [CHANGELOG.md](CHANGELOG.md).
+2. Merge to `main`, then create the tag `v2.1.0` on `main` (**Code → Tags → New tag**).
+3. The tag pipeline runs the typecheck and the tests, builds the APK with the release key, uploads it to the package
    registry and creates the GitLab release with that CHANGELOG section as its notes.
 
 ### Release signing key
