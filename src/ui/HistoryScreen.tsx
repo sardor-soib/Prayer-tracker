@@ -1,12 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
 import { BoxState } from '../core/box';
 import { addDays, isoWeekday, parseYmd } from '../core/dates';
 import { dayColor, Line, share, trendLines } from '../core/history';
 import { monthShort, monthYear, prayerName } from '../core/i18n';
 import { useColors, useEnv, useLoad } from './ctx';
-import { CellShape, DayCell, Mark } from './dayCell';
+import { DayCell, DayGrid, Mark } from './dayCell';
 import { EditDaySheet } from './EditDaySheet';
 import { Btn, Card, Icon, Segmented, Txt } from './kit';
 import { TrendGraph } from './TrendGraph';
@@ -30,7 +29,7 @@ export function HistoryScreen() {
     const today = await m.prayerDay(env.clock());
     const to = addDays(addDays(today, 7 - isoWeekday(parseYmd(today))), -DAYS * page);
     const from = addDays(to, -(DAYS - 1));
-    const boxes = await m.repo.range(m.id, from, to);
+    const boxes = await m.repo.range(m.id, from, to, true);
     return {
       today,
       from,
@@ -42,50 +41,71 @@ export function HistoryScreen() {
       closedThrough: s.lastChecked(m.id),
     };
   }, [page]);
-  if (!d) return null;
+  // The grid and the trend are derived once per load or view change, not on every render.
+  const view = useMemo(() => {
+    if (!d) return null;
 
-  const items = m.items(s);
-  const qada = m.qadaItems(s);
-  const obligatory = items.filter((i) => qada.has(i));
-  const sel = item && items.includes(item) ? item : items[0];
-  const closed = (x: string) => !!d.closedThrough && x <= d.closedThrough;
+    const items = m.items(s);
+    const qada = m.qadaItems(s);
+    const obligatory = items.filter((i) => qada.has(i));
+    const sel = item && items.includes(item) ? item : items[0];
+    const closed = (x: string) => !!d.closedThrough && x <= d.closedThrough;
 
-  const cells: { date: string; color: string; mark: Mark; tappable: boolean; label: string }[] = [];
-  for (let i = 0, x = d.from; i < DAYS; i++, x = addDays(x, 1)) {
-    const flagged = s.female && d.menstrual.has(x);
-    let v: [string, Mark, string];
-    if (byPrayer) {
-      const st = d.states.get(`${x}/${sel}`);
-      v =
-        st === 'ada' ? [c.dayOntime, 'fill', t('stateOnTime')]
-        : st === 'qada' ? [c.dayMadeup, 'dot', t('stateMadeUp')]
-        : st === 'owed' ? [c.dayNone, 'ring', t('stateOwed')]
-        : st === 'menstrual' && s.female ? [c.dayMenstrual, 'fill', t('stateMenstrual')]
-        : [c.dayEmpty, 'fill', t('stateNoRecord')];
-    } else {
-      const col = dayColor(
-        obligatory.flatMap((o) => d.states.get(`${x}/${o}`) ?? []),
-        flagged,
-        closed(x),
-      );
-      v = {
-        blue: [c.dayOntime, 'fill', t('legendAllOnTime')],
-        green: [c.dayMadeup, 'dot', t('stateMadeUp')],
-        yellow: [c.daySome, 'half', t('legendSomeOwed')],
-        red: [c.dayNone, 'ring', t('legendAllOwed')],
-        grey: [c.dayMenstrual, 'fill', t('stateMenstrual')],
-        empty: [c.dayEmpty, 'fill', t('stateNoRecord')],
-      }[col] as [string, Mark, string];
+    const cells: { date: string; color: string; mark: Mark; tappable: boolean; label: string }[] = [];
+    for (let i = 0, x = d.from; i < DAYS; i++, x = addDays(x, 1)) {
+      const flagged = s.female && d.menstrual.has(x);
+      let v: [string, Mark, string];
+      if (byPrayer) {
+        const st = d.states.get(`${x}/${sel}`);
+        v =
+          st === 'ada' ? [c.dayOntime, 'fill', t('stateOnTime')]
+          : st === 'qada' ? [c.dayMadeup, 'dot', t('stateMadeUp')]
+          : st === 'owed' ? [c.dayNone, 'ring', t('stateOwed')]
+          : st === 'menstrual' && s.female ? [c.dayMenstrual, 'fill', t('stateMenstrual')]
+          : [c.dayEmpty, 'fill', t('stateNoRecord')];
+      } else {
+        const col = dayColor(
+          obligatory.flatMap((o) => d.states.get(`${x}/${o}`) ?? []),
+          flagged,
+          closed(x),
+        );
+        v = {
+          blue: [c.dayOntime, 'fill', t('legendAllOnTime')],
+          green: [c.dayMadeup, 'dot', t('stateMadeUp')],
+          yellow: [c.daySome, 'half', t('legendSomeOwed')],
+          red: [c.dayNone, 'ring', t('legendAllOwed')],
+          grey: [c.dayMenstrual, 'fill', t('stateMenstrual')],
+          empty: [c.dayEmpty, 'fill', t('stateNoRecord')],
+        }[col] as [string, Mark, string];
+      }
+      cells.push({
+        date: x,
+        color: v[0],
+        mark: v[1],
+        tappable: closed(x) && x < d.today && d.withBoxes.has(x),
+        label: x === d.today ? t('stateToday') : v[2],
+      });
     }
-    cells.push({
-      date: x,
-      color: v[0],
-      mark: v[1],
-      tappable: closed(x) && x < d.today && d.withBoxes.has(x),
-      label: x === d.today ? t('stateToday') : v[2],
-    });
-  }
-  const todayIdx = cells.findIndex((x) => x.date === d.today);
+    const todayIdx = cells.findIndex((x) => x.date === d.today);
+    // Trend: weekly ada / qada / qiyam shares. By prayer: that prayer only (Qiyam has no qada).
+    const end = d.to < d.today ? d.to : d.today;
+    const counted = (x: string) => closed(x) && d.withBoxes.has(x) && !(s.female && d.menstrual.has(x));
+    const trendItems = byPrayer ? (sel === 'qiyam' ? [] : [sel]) : obligatory;
+    const qiyam = byPrayer ? sel === 'qiyam' : items.includes('qiyam');
+    const lines = trendLines(d.states, trendItems, qiyam, d.from, end, counted);
+    const pct = (l: Line) => {
+      const items = l.key === 'qiyam' ? ['qiyam'] : trendItems;
+      const v = share(d.states, items, d.from, end, counted, l.key === 'qada' ? (x) => x === 'qada' : undefined);
+      return v == null ? '–' : `${v}%`;
+    };
+    const labels = Object.fromEntries(
+      lines.map((l) => [l.key, `${{ ada: t('stateOnTime'), qada: t('stateMadeUp'), qiyam: t('qiyam') }[l.key]} ${pct(l)}`]),
+    ) as Record<Line['key'], string>;
+    return { items, sel, cells, todayIdx, lines, labels };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d, byPrayer, item, c, t, s.female, s.witr, s.qiyam]);
+  if (!d || !view) return null;
+  const { items, sel, cells, todayIdx, lines, labels } = view;
   const width = Math.ceil(DAYS / 7) * PITCH - (PITCH - CELL);
   const height = 7 * PITCH - (PITCH - CELL);
 
@@ -105,24 +125,10 @@ export function HistoryScreen() {
       ];
   if (s.female) legend.push(swatch(c.dayMenstrual, t('stateMenstrual')));
 
-  // Trend: weekly ada / qada / qiyam shares. By prayer: that prayer only (Qiyam has no qada).
-  const end = d.to < d.today ? d.to : d.today;
-  const counted = (x: string) => closed(x) && d.withBoxes.has(x) && !(s.female && d.menstrual.has(x));
-  const trendItems = byPrayer ? (sel === 'qiyam' ? [] : [sel]) : obligatory;
-  const qiyam = byPrayer ? sel === 'qiyam' : items.includes('qiyam');
-  const lines = trendLines(d.states, trendItems, qiyam, d.from, end, counted);
-  const pct = (l: Line) => {
-    const items = l.key === 'qiyam' ? ['qiyam'] : trendItems;
-    const v = share(d.states, items, d.from, end, counted, l.key === 'qada' ? (x) => x === 'qada' : undefined);
-    return v == null ? '–' : `${v}%`;
-  };
-  const labels = Object.fromEntries(
-    lines.map((l) => [l.key, `${{ ada: t('stateOnTime'), qada: t('stateMadeUp'), qiyam: t('qiyam') }[l.key]} ${pct(l)}`]),
-  ) as Record<Line['key'], string>;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 16 }}>
-      <View style={{ height: 56, justifyContent: 'center' }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 12 }}>
+      <View style={{ height: 48, justifyContent: 'center' }}>
         <Txt v="title">{t('tabHistory')}</Txt>
       </View>
       <Segmented
@@ -164,7 +170,7 @@ export function HistoryScreen() {
           horizontal
           ref={scroll}
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8 }}
         >
           <View>
             <View style={{ width, height: 16 }}>
@@ -187,24 +193,15 @@ export function HistoryScreen() {
               }}
               accessibilityLabel={t('graphTitle')}
             >
-              <Svg width={width} height={height}>
-                {cells.map((x, i) =>
-                  i === todayIdx ? (
-                    <Rect key={i} x={Math.floor(i / 7) * PITCH + 0.5} y={(i % 7) * PITCH + 0.5} width={CELL - 1} height={CELL - 1} rx={4} fill="none" stroke={c.outline} strokeDasharray="3,2" />
-                  ) : (
-                    <CellShape key={i} x={Math.floor(i / 7) * PITCH} y={(i % 7) * PITCH} s={CELL} color={x.color} mark={x.mark} c={c} id={`h${i}`} />
-                  ),
-                )}
-              </Svg>
+              <DayGrid cells={cells} today={todayIdx} width={width} height={height} cell={CELL} pitch={PITCH} c={c} />
             </Pressable>
           </View>
         </ScrollView>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, paddingHorizontal: 16, paddingBottom: 16 }}>{legend}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 6, paddingHorizontal: 16, paddingBottom: 12 }}>{legend}</View>
       </Card>
       <Card style={{ padding: 16 }}>
-        <Txt v="titleMedium" style={{ marginBottom: 4 }}>{t('graphTitle')}</Txt>
-        <Txt v="small" muted style={{ marginBottom: 12 }}>{t('graphTrendNote')}</Txt>
-        <TrendGraph lines={lines} colors={{ ada: c.lineAda, qada: c.lineQada, qiyam: c.lineQiyam }} labels={labels} />
+        <Txt v="titleMedium" style={{ marginBottom: 8 }}>{t('graphTitle')}</Txt>
+        <TrendGraph lines={lines} colors={{ ada: c.lineAda, qada: c.lineQada, qiyam: c.lineQiyam }} labels={labels} note={t('graphTrendNote')} />
       </Card>
       <EditDaySheet date={edit} onClose={() => setEdit(null)} />
       {d.empty && page > 0 ? <Btn kind="text" label={t('historyLater')} onPress={() => setPage(0)} /> : null}

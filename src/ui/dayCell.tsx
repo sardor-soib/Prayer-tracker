@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { Circle, ClipPath, Defs, G, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, Path, Polygon, Rect } from 'react-native-svg';
 import { Colors } from './theme';
 
 /** Shape cue of a history cell, so states differ by more than colour. */
@@ -41,3 +41,59 @@ export function DayCell({ color, mark, c, size = 12 }: { color: string; mark: Ma
     </Svg>
   );
 }
+
+const rr = (x: number, y: number, s: number, r: number) =>
+  `M${x + r},${y}h${s - 2 * r}a${r},${r} 0 0 1 ${r},${r}v${s - 2 * r}a${r},${r} 0 0 1 ${-r},${r}h${-(s - 2 * r)}a${r},${r} 0 0 1 ${-r},${-r}v${-(s - 2 * r)}a${r},${r} 0 0 1 ${r},${-r}z`;
+
+/**
+ * The History grid as a handful of paths (one per colour and shape) instead of one element per day:
+ * a year is ~370 cells, and separate SVG elements made the screen slow. Column-major, 7 rows (Mon..Sun).
+ */
+export const DayGrid = React.memo(function DayGrid({
+  cells,
+  today,
+  width,
+  height,
+  cell: s,
+  pitch,
+  c,
+}: {
+  cells: { color: string; mark: Mark }[];
+  today: number;
+  width: number;
+  height: number;
+  cell: number;
+  pitch: number;
+  c: Colors;
+}) {
+  const fills = new Map<string, string>();
+  const rings = new Map<string, string>();
+  let dots = '';
+  const add = (m: Map<string, string>, k: string, d: string) => m.set(k, (m.get(k) ?? '') + d);
+  cells.forEach((x, i) => {
+    if (i === today) return;
+    const px = Math.floor(i / 7) * pitch;
+    const py = (i % 7) * pitch;
+    if (x.mark === 'ring') return add(rings, x.color, rr(px + 1, py + 1, s - 2, 3));
+    add(fills, x.mark === 'half' ? c.dayEmpty : x.color, rr(px, py, s, 4));
+    // Some owed: the top-left half in colour, corners trimmed to stay inside the rounded cell.
+    if (x.mark === 'half') add(fills, `half${x.color}`, `M${px},${py + s - 1}L${px},${py + 4}Q${px},${py} ${px + 4},${py}L${px + s - 1},${py}z`);
+    if (x.mark === 'dot') dots += `M${px + s / 2 - s * 0.17},${py + s / 2}a${s * 0.17},${s * 0.17} 0 1 0 ${s * 0.34},0a${s * 0.17},${s * 0.17} 0 1 0 ${-s * 0.34},0z`;
+  });
+  const tx = Math.floor(today / 7) * pitch;
+  const ty = (today % 7) * pitch;
+  return (
+    <Svg width={width} height={height}>
+      {[...fills].map(([k, d]) => (
+        <Path key={k} d={d} fill={k.startsWith('half') ? k.slice(4) : k} />
+      ))}
+      {dots ? <Path d={dots} fill={c.dayOntime} /> : null}
+      {[...rings].map(([k, d]) => (
+        <Path key={`r${k}`} d={d} fill="none" stroke={k} strokeWidth={2} />
+      ))}
+      {today >= 0 ? (
+        <Rect x={tx + 0.5} y={ty + 0.5} width={s - 1} height={s - 1} rx={4} fill="none" stroke={c.outline} strokeDasharray="3,2" />
+      ) : null}
+    </Svg>
+  );
+});

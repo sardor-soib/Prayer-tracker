@@ -18,7 +18,9 @@ npx expo prebuild --platform android       # generates android/ (gitignored); CI
 ```
 Add packages with `EXPO_OFFLINE=1 npx expo install <pkg>` (SDK-matched versions; api.expo.dev is blocked in the
 cloud env). Project rule: before any APK build, typecheck and the full suite must pass. Owner rule: while working,
-run only the tests for what changed; run the full suite once, right before each commit.
+run only the tests for what changed; run the full suite once, right before each commit, and confirm it passes
+before every push. Before each commit, also review the change with the installed review skills (code-review,
+ponytail-review, security-review; the UX audit for UI changes) and fix what they find.
 
 ## Architecture
 - `src/core` (module-agnostic, pure TS, unit-tested): `db.ts` (`Db` interface: run/all/tx; `migrate` with
@@ -32,8 +34,9 @@ run only the tests for what changed; run the full suite once, right before each 
   headless `widgetTaskHandler`, registered in `index.ts`).
 - `src/app` (platform seams): `sqlite.ts` (expo-sqlite `Db`, legacy file import), `env.ts` (`Env`: db, repo,
   settings, times, prayer; `run()` = serialized start chain: times refresh -> day check -> reminders -> widgets;
-  `wrote()` = bump + widget sync after a write; `openEnv()` singleton shared by app and widget task),
+  `wrote()` = bump after a write, widget sync debounced (`syncSoon`); reminders reschedule only when `remindersSig` changes; `openEnv()` singleton shared by app and widget task),
   `notifier.ts`, `locator.ts`, `csvFiles.ts`, `time.ts`.
+- Speed: bulk writes go through `insertBoxes` (multi-row INSERT); the History grid is `DayGrid` (a few grouped paths), memoized.
 - `src/ui`: screens (`TodayScreen`, `HistoryScreen` + `TrendGraph` + `EditDaySheet`, `SettingsScreen`,
   `SetupFlow`, `IntroScreen`, `StartingQadaForm`, `prayerSettings`), `kit.tsx` (Txt, Card, Btn, ListRow,
   SwitchRow, Segmented, Field, Sheet, Picker, Confirm, toast), `theme.ts` (the only place raw colours live),

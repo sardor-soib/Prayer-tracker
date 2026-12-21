@@ -2,7 +2,7 @@ import { BoxRepo } from '../src/core/boxRepo';
 import { exportCsv, parseCsv } from '../src/core/csv';
 import { addDays, parseYmd, ymd } from '../src/core/dates';
 import { migrate } from '../src/core/db';
-import { runDayCheck } from '../src/core/dayCheck';
+import { runDayCheck, settleImport } from '../src/core/dayCheck';
 import { dayColor, linearTrend, trendLines } from '../src/core/history';
 import { Settings } from '../src/core/settings';
 import { PrayerModule } from '../src/prayer/prayerModule';
@@ -109,9 +109,11 @@ test('starting qada generates history and a redo keeps made-up progress', async 
   await m.applyStartingQada({ fajr: 3, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, witr: 1 }, null);
   expect((await repo.owedCounts(P, ['fajr', 'dhuhr'])).fajr).toBe(3);
   expect(await repo.get(P, 'dhuhr', '2026-12-07')).toBe('qada');
+  expect((await repo.range(P, '2026-12-07', '2026-12-07', true)).map((b) => b.item)).toEqual(['fajr']); // filler qada hidden
   await repo.fillLatestOwed(P, 'fajr', '2026-12-10');
   await m.applyStartingQada({ fajr: 5, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, witr: 1 }, null);
   expect((await repo.owedCounts(P, ['fajr'])).fajr).toBe(4);
+  expect(await repo.filledOn(P, '2026-12-10')).toEqual(new Set(['fajr'])); // the make-up keeps its own day
 });
 
 test('csv round trip and strict parse', () => {
@@ -212,4 +214,23 @@ test('widget: qada cells reset each prayer day, taps only write for the current 
   await applyTap(m, 'TICK', 'fajr', '2026-12-11', day2);
   w = await widgetModel(m, t, day2, hm);
   expect(w.ada.find((c: any) => c.id === 'fajr').done).toBe(true);
+});
+
+test('import closes past open days and moves firstDay to the first real day', async () => {
+  const { repo, s, m } = await setup();
+  await s.setFirstDay('2026-12-10');
+  await s.setLastChecked(P, '2026-12-20');
+  await repo.replaceAll(
+    [
+      { module: P, item: 'fajr', date: '2026-11-01', state: 'owed', generated: true },
+      { module: P, item: 'fajr', date: '2026-12-01', state: 'ada', generated: false },
+      { module: P, item: 'fajr', date: '2026-12-05', state: 'open', generated: false },
+    ],
+    new Set(),
+  );
+  await settleImport([m], repo, s);
+  expect(s.firstDay).toBe('2026-12-01');
+  expect(await repo.get(P, 'fajr', '2026-12-01')).toBe('ada');
+  expect(await repo.get(P, 'fajr', '2026-12-05')).toBe('owed');
+  expect(await repo.get(P, 'dhuhr', '2026-12-01')).toBe('owed');
 });

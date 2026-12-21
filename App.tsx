@@ -1,5 +1,6 @@
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { AppState, Pressable, useColorScheme, View } from 'react-native';
@@ -11,6 +12,9 @@ import { Icon, IconName, ToastHost, Txt } from './src/ui/kit';
 import { SettingsScreen } from './src/ui/SettingsScreen';
 import { SetupFlow } from './src/ui/SetupFlow';
 import { TodayScreen } from './src/ui/TodayScreen';
+
+// The splash stays up until the database and fonts are ready, so the first open never shows a blank screen.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
@@ -59,16 +63,24 @@ export default function App() {
   const dark = useColorScheme() === 'dark';
 
   useEffect(() => {
-    openEnv().then((e) => {
-      setEnv(e);
-      void e.run();
-    });
+    const open = () =>
+      openEnv()
+        .then((e) => {
+          setEnv(e);
+          return e.run();
+        })
+        .catch((e) => console.warn('open failed', (e as Error)?.name)); // retried on the next resume
+    void open();
     // Each return to the app: refresh times, close finished days, reschedule, resync widgets.
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && openEnv().then((e) => e.run()));
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && void open());
     return () => sub.remove();
   }, []);
 
-  if (!env || !fonts) return null;
+  const ready = !!env && fonts;
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  if (!ready) return null;
   return (
     <EnvContext.Provider value={env}>
       <SafeAreaProvider>

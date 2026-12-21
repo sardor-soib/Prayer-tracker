@@ -11,7 +11,7 @@ import { memDb } from './memDb';
 
 jest.mock('../src/app/sqlite', () => ({}));
 jest.mock('../src/app/notifier', () => ({
-  notifier: () => ({ cancelAll: async () => {}, requestPermission: async () => true, schedule: async () => {} }),
+  notifier: () => ({ cancelAll: async () => {}, pending: async () => 0, requestPermission: async () => true, schedule: async () => {} }),
   notificationsEnabled: async () => true,
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
@@ -60,4 +60,21 @@ test('Settings and setup render', async () => {
   expect(screen.getByText('Redo starting qada')).toBeTruthy();
   await mount(await env(false), <SetupFlow />);
   expect(screen.getByText('Welcome')).toBeTruthy();
+});
+
+test('a times change made while a refresh is in flight still forces the rerun', async () => {
+  const e = await env();
+  const forced: boolean[] = [];
+  jest.spyOn(e.times, 'refresh').mockImplementation(async (_d, force) => {
+    forced.push(!!force);
+    await Promise.resolve(); // the chain is now in flight
+    if (forced.length === 1) {
+      e.timesChanged(); // second settings change lands mid-fetch
+      void e.run();
+    }
+    return true;
+  });
+  e.timesChanged();
+  await e.run();
+  expect(forced).toEqual([true, true]);
 });

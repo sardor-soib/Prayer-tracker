@@ -51,7 +51,8 @@ export class TimesRepo {
       }
       if (!days.length) return true;
       await this.db.tx(async (t) => {
-        if (force) await t.run('DELETE FROM times'); // only after every fetch succeeded
+        // Only after every fetch succeeded; older months stay, since the prayer day before Fajr on the 1st is still in one.
+        if (force) await t.run('DELETE FROM times WHERE date >= ?', [ymd(months[0])]);
         for (const d of days) {
           await t.run(`INSERT OR REPLACE INTO times(date,${COLS.join(',')}) VALUES(?,?,?,?,?,?,?,?)`, [
             d.date,

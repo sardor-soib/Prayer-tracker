@@ -87,7 +87,14 @@ export function TodayScreen() {
       menstrual: await m.repo.isMenstrual(today),
     };
   }, [now.getTime()]); // each minute: the prayer day may have changed
+  // Ticks show at once; the saved state replaces them when the reload arrives.
+  const [ticks, setTicks] = useState<Record<string, boolean>>({});
+  useEffect(() => setTicks({}), [d]);
   if (!d) return null;
+  const tick = (item: string, date: string, v: boolean) => {
+    setTicks((x) => ({ ...x, [`${date}/${item}`]: v }));
+    void env.wrote(m.setAda(item, date, v));
+  };
 
   const items = m.items(s);
   let cur: string | undefined; // latest fard whose time has come (Isha until Fajr via the prayer day)
@@ -102,8 +109,8 @@ export function TodayScreen() {
         key={item}
         name={prayerName(t, item)}
         time={at ? hm(at) : t('noTime')}
-        checked={d.states.get(`${d.today}/${item}`) === 'ada'}
-        onChange={(v) => env.wrote(m.setAda(item, d.today, v))}
+        checked={ticks[`${d.today}/${item}`] ?? d.states.get(`${d.today}/${item}`) === 'ada'}
+        onChange={(v) => tick(item, d.today, v)}
         strip={sky(c, item)}
         current={current}
       />
@@ -137,7 +144,7 @@ export function TodayScreen() {
           <Card>
             {divided(
               unticked.map((i) => (
-                <ItemRow key={i} name={prayerName(t, i)} time="" checked={false} onChange={() => env.wrote(m.setAda(i, d.yesterday, true))} />
+                <ItemRow key={i} name={prayerName(t, i)} time="" checked={!!ticks[`${d.yesterday}/${i}`]} onChange={() => tick(i, d.yesterday, true)} />
               )),
             )}
           </Card>
@@ -158,29 +165,37 @@ export function TodayScreen() {
             <Txt v="titleSmall" muted style={{ flex: 1 }}>{t('sectionQada')}</Txt>
             <Txt v="bodyMedium" muted>{t('qadaLeft', { n: total })}</Txt>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {d.qada.map((i) => (
-              <Pressable
-                key={i}
-                accessibilityRole="button"
-                accessibilityHint={t('qadaHint')}
-                onPress={() => fill(i)}
-                onLongPress={() => env.wrote(m.repo.undoLastFill(m.id, i))}
-                style={({ pressed }) => ({
-                  width: '31.8%',
-                  height: 52,
-                  paddingHorizontal: 12,
-                  justifyContent: 'center',
-                  borderRadius: RADIUS,
-                  backgroundColor: c.card,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Txt v="small" muted lines={1}>{prayerName(t, i)}</Txt>
-                <Txt v="title" muted={d.owed[i] === 0}>{d.owed[i]}</Txt>
-              </Pressable>
-            ))}
-          </View>
+          {/* Rows of three equal buttons (two rows for the five fard and Witr). */}
+          {[0, 3].filter((k) => k < d.qada.length).map((k) => (
+            <View key={k} style={{ flexDirection: 'row', gap: 8 }}>
+              {[0, 1, 2].map((j) => {
+                const i = d.qada[k + j];
+                return i ? (
+                  <Pressable
+                    key={i}
+                    accessibilityRole="button"
+                    accessibilityHint={t('qadaHint')}
+                    onPress={() => fill(i)}
+                    onLongPress={() => env.wrote(m.repo.undoLastFill(m.id, i))}
+                    style={({ pressed }) => ({
+                      flex: 1,
+                      height: 52,
+                      paddingHorizontal: 12,
+                      justifyContent: 'center',
+                      borderRadius: RADIUS,
+                      backgroundColor: c.card,
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <Txt v="small" muted lines={1}>{prayerName(t, i)}</Txt>
+                    <Txt v="title" muted={d.owed[i] === 0}>{d.owed[i]}</Txt>
+                  </Pressable>
+                ) : (
+                  <View key={j} style={{ flex: 1 }} />
+                );
+              })}
+            </View>
+          ))}
           <Txt v="small" muted style={{ paddingHorizontal: 4 }}>{t('qadaHint')}</Txt>
         </>
       ) : null}

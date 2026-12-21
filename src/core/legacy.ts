@@ -1,3 +1,5 @@
+import { BoxState } from './box';
+import { insertBoxes } from './boxRepo';
 import { addDays } from './dates';
 import { Db } from './db';
 import { Settings } from './settings';
@@ -19,15 +21,7 @@ export async function importLegacy(db: Db, old: Db, s: Settings): Promise<number
   const days = await old.all<{ date: string }>('SELECT date FROM day WHERE menstrual=1');
   const times = await old.all<Record<string, string>>('SELECT * FROM times').catch(() => []);
   await db.tx(async (t) => {
-    for (const b of boxes) {
-      await t.run('INSERT OR REPLACE INTO box(module,item,date,state,generated) VALUES(?,?,?,?,?)', [
-        b.module,
-        b.item,
-        b.date,
-        b.state,
-        b.generated,
-      ]);
-    }
+    await insertBoxes(t, boxes.map((b) => ({ ...b, state: b.state as BoxState, generated: b.generated === 1 })), 'INSERT OR REPLACE');
     for (const l of logs) {
       // The old log has no prayer day; the fill's calendar date stands in for it.
       await t.run('INSERT INTO qada_log(module,item,box_date,at,day) VALUES(?,?,?,?,?)', [
