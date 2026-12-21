@@ -24,10 +24,11 @@ export function CsvRows() {
     if (!yes) return;
     try {
       await env.repo.replaceAll(p.boxes, p.menstrual);
-      await env.wrote(settleImport([env.prayer], env.repo, env.settings));
     } catch {
       return toast(t('importInvalid')); // rolled back; old history is intact
     }
+    // The file is in; a failed settle only leaves some imported days open until they are edited.
+    await env.wrote(settleImport([env.prayer], env.repo, env.settings)).catch(() => {});
     toast(t('importDone'));
     await env.run();
   };

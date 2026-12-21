@@ -13,6 +13,14 @@ publishes the section whose heading matches the tag (`v1.0.0` → `## [1.0.0]`).
 - **First open**: the splash screen stays until the app is ready, instead of a black screen.
 - **Today**: the qada buttons sit in two rows of three on every screen width.
 - **History**: a more compact layout, so it needs less scrolling.
+- **Reminders**: they keep coming when only the widget is used, come back after a force stop, and are on time
+  again on Android 12+ (exact alarms, as in 1.x).
+- **CSV import**: missed prayers in the file's past days count as owed, and the history start moves to the file.
+- **Prayer settings**: a second change made while times were loading is no longer lost; times around the 1st of
+  the month stay available.
+- **Starting qada redo**: earlier make-ups keep their own day, and History no longer shows filler as made up.
+- **Saves and start-up**: a busy database waits instead of failing, and a failed open or 1.x history copy is
+  retried.
 
 ## [2.0.0] - 2026-12-21
 
