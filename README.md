@@ -87,9 +87,9 @@ CI (`.gitlab-ci.yml`) builds only for `v*` tags, to save shared-runner minutes. 
 
 ### GitHub Actions
 
-`.github/workflows/android.yml` runs on every push to GitHub: typecheck, the full test suite, then a release APK
-you can download from the run's **Artifacts** (Actions tab → the run → `prayer-tracker-apk-N`, a zip holding the
-APK). Without the signing secrets the APK is debug-signed: fine for testing, but it will not install over a
+`.github/workflows/android.yml` runs the typecheck and the full test suite on every pull request. A merge to `main`
+(or **Actions → Android → Run workflow** on any branch) also builds a release APK you can download from the run's
+**Artifacts** (`prayer-tracker-apk-N`, a zip holding the APK). Plain branch pushes run nothing. Without the signing secrets the APK is debug-signed: fine for testing, but it will not install over a
 release-signed app. Pushing a `v*` tag (matching `app.json`) builds with the release key and creates a GitHub
 release with that CHANGELOG section as its notes. Add the same four values as below under **Settings → Secrets and
 variables → Actions → New repository secret**.
